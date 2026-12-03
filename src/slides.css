@@ -1,0 +1,235 @@
+/* === Film palette and type === */
+:root {
+  --stage-bg: #100f0b;
+  --slide-bg: #171510;
+  --paper: #f2e9d5;
+  --text: #ded6c5;
+  --phosphor: #e5ae54;
+  --sprout: #cddd8f;
+  --mono: 'JetBrains Mono Variable', monospace;
+  --display: 'Space Mono', monospace;
+  color-scheme: dark;
+  font-family: var(--mono);
+  background: var(--stage-bg);
+  color: var(--paper);
+}
+
+* { box-sizing: border-box; }
+p, h1, h2, blockquote { margin: 0; }
+::selection { color: #100f0b; background: var(--sprout); }
+
+.deck-viewport { touch-action: pan-y pinch-zoom; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.slide {
+  --accent: var(--phosphor);
+  --image-position: center;
+  --veil: linear-gradient(90deg, #13110df7 0%, #15120eea 28%, #16130e90 53%, #14110b05 80%);
+  isolation: isolate;
+}
+.slide.cold { --accent: #a5d0e9; }
+
+/* === Image plane and viewfinder === */
+.scene, .shade, .exposure { position: absolute; inset: 0; }
+.scene { overflow: hidden; }
+.scene img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--image-position); }
+.shade {
+  background:
+    linear-gradient(180deg, #0a0909e6 0%, transparent 20%, transparent 78%, #0a0909e8 100%),
+    var(--veil);
+}
+.exposure { background: #0d0d0c; opacity: 0; z-index: 3; pointer-events: none; }
+
+.frame {
+  position: absolute;
+  inset: 54px 66px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) left top / 24px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) left top / 1px 24px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right top / 24px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right top / 1px 24px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) left bottom / 24px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) left bottom / 1px 24px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right bottom / 24px 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) right bottom / 1px 24px no-repeat;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.frame-top, .frame-bottom {
+  position: absolute;
+  z-index: 2;
+  left: 100px;
+  right: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 23px;
+  line-height: 1;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #eee5d1;
+}
+.frame-top { top: 78px; }
+.frame-bottom { bottom: 77px; }
+.chapter { display: flex; align-items: center; gap: 15px; color: var(--accent); }
+.chapter::before { content: ''; width: 9px; height: 9px; background: currentColor; }
+.frame-progress { display: flex; align-items: center; gap: 8px; }
+.frame-progress span { width: 35px; height: 3px; background: #eee5d154; }
+.frame-progress .traversed { background: var(--accent); }
+
+/* === Typesetting === */
+.slide-content { position: absolute; z-index: 1; left: 126px; top: 220px; }
+.eyebrow {
+  margin-bottom: 27px;
+  color: var(--accent);
+  font-size: 23px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+h1, h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.085em;
+  line-height: 0.99;
+  text-wrap: nowrap;
+}
+h1 { font-size: 154px; }
+h2 { font-size: 109px; }
+h1 em, h2 em { color: var(--accent); font-style: normal; }
+.lede {
+  width: 740px;
+  margin-top: 44px;
+  padding-left: 27px;
+  border-left: 2px solid var(--accent);
+  color: var(--text);
+  font-size: 33px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* === Earth, then a closer look at the specimen === */
+.cover .slide-content { top: 290px; }
+.cover .lede { width: 680px; }
+.cover .scene { filter: saturate(0.91); }
+
+.evidence { --accent: var(--sprout); }
+.evidence .scene { inset: 112px 88px 113px 790px; border: 1px solid #bc9b6959; }
+.evidence .scene img { object-position: 78% center; }
+.evidence .shade {
+  background: linear-gradient(90deg, #18150e 0%, #18150e 39%, transparent 58%),
+    linear-gradient(0deg, #171510 8%, transparent 25%, transparent 83%, #171510 96%);
+}
+.evidence .slide-content { inset: 236px 123px 155px 126px; }
+.evidence .lede { width: 710px; }
+.annotation {
+  position: absolute;
+  right: 9px;
+  bottom: 18px;
+  background: #171510e8;
+  border-top: 1px solid var(--accent);
+  padding: 15px 20px;
+  color: var(--accent);
+  font-size: 22px;
+  line-height: 1.45;
+}
+.annotation span { color: var(--text); }
+
+/* === The relationship grows around the plant === */
+.relationship {
+  --accent: var(--sprout);
+  --veil: linear-gradient(90deg, #17140dfc 0%, #17140ded 28%, #17140d65 52%, transparent 75%);
+}
+.relationship .slide-content { top: 202px; }
+.relationship h2 { font-size: 100px; }
+.relationship .scene img { object-position: 77% center; }
+.relationship .scene { left: 460px; }
+.beats { margin-top: 43px; width: 710px; }
+.beats p {
+  border-top: 1px solid #d8cda052;
+  padding: 21px 0 22px;
+  font-size: 30px;
+  line-height: 1.4;
+  color: var(--text);
+}
+.beats strong {
+  display: block;
+  font-size: 22px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+/* === Aboard the Axiom === */
+.cold, .return {
+  --veil: linear-gradient(90deg, #090f16fa 0%, #0b131ceb 27%, #0a121c91 55%, #0b131c15 87%);
+}
+.comparison .slide-content { top: 221px; }
+.comparisons {
+  margin-top: 59px;
+  display: grid;
+  grid-template-columns: 355px 475px;
+  gap: 48px;
+}
+.comparisons > div { padding-top: 22px; border-top: 2px solid var(--accent); }
+.comparisons > div:first-child { --accent: var(--sprout); }
+.comparisons .eyebrow { font-size: 21px; margin-bottom: 16px; }
+.comparisons p:last-child { font-size: 30px; line-height: 1.45; color: var(--text); }
+
+.captain .slide-content { top: 211px; }
+.captain h2 { font-size: 116px; }
+.captain blockquote footer {
+  margin: 36px 0 0 6px;
+  font-size: 24px;
+  color: var(--accent);
+}
+.captain blockquote footer span { margin-left: 22px; color: var(--text); }
+.captain .lede { margin-top: 44px; width: 865px; font-size: 30px; }
+
+.return { --accent: var(--sprout); }
+.return .slide-content { top: 263px; }
+.return .scene img { object-position: 85% center; }
+.return .scene { left: 310px; }
+
+/* === Returning to Earth === */
+.tree, .closing { --accent: var(--sprout); }
+.tree {
+  --veil: linear-gradient(90deg, #191b10fb 0%, #191b10ef 27%, #191b10b2 45%, transparent 71%);
+}
+.tree .slide-content { top: 327px; }
+.tree .lede { width: 705px; }
+.closing {
+  --veil: linear-gradient(90deg, #12150ef8 0%, #12150edf 33%, #12150e86 56%, #15180c11 85%);
+}
+.closing .slide-content { top: 263px; }
+.closing h2 { font-size: 107px; }
+.film-credit {
+  margin-top: 72px;
+  width: 720px;
+  border-top: 1px solid #e2e7c16e;
+  padding-top: 18px;
+  color: var(--text);
+  font-size: 24px;
+  line-height: 1.5;
+}
+
+/* === Slide cuts and reduced motion === */
+@media (prefers-reduced-motion: reduce) {
+  .deck-viewport *,
+  .deck-viewport *::before,
+  .deck-viewport *::after {
+    transition: none !important;
+  }
+}
