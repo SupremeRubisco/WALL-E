@@ -38,7 +38,7 @@ p, h1, h2, blockquote { margin: 0; }
 }
 .slide.cold { --accent: #a5d0e9; }
 
-/* === Image plane and viewfinder === */
+/* === Image plane and slide labels === */
 .scene, .shade { position: absolute; inset: 0; }
 .scene { overflow: hidden; }
 .scene img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--image-position); }
@@ -46,22 +46,6 @@ p, h1, h2, blockquote { margin: 0; }
   background:
     linear-gradient(180deg, #0a0909e6 0%, transparent 20%, transparent 78%, #0a0909e8 100%),
     var(--veil);
-}
-
-.frame {
-  position: absolute;
-  inset: 54px 66px;
-  background:
-    linear-gradient(var(--accent), var(--accent)) left top / 24px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left top / 1px 24px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right top / 24px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right top / 1px 24px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left bottom / 24px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left bottom / 1px 24px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right bottom / 24px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right bottom / 1px 24px no-repeat;
-  opacity: 0.72;
-  pointer-events: none;
 }
 
 .frame-top, .frame-bottom {
@@ -80,19 +64,7 @@ p, h1, h2, blockquote { margin: 0; }
 }
 .frame-top { top: 78px; }
 .frame-bottom { bottom: 77px; justify-content: flex-end; }
-.chapter { display: flex; align-items: center; gap: 15px; color: var(--accent); }
-.chapter::before { content: ''; width: 9px; height: 9px; background: currentColor; }
-.nav-hint {
-  margin-right: auto;
-  font-size: 25px;
-  color: var(--accent);
-}
-.key-hint span { margin-left: 12px; color: var(--text); }
-.swipe-hint { display: none; }
-@media (pointer: coarse) {
-  .key-hint { display: none; }
-  .swipe-hint { display: inline; }
-}
+.chapter { color: var(--accent); }
 
 /* === Typesetting === */
 .slide-content { position: absolute; z-index: 1; left: 126px; top: 220px; }
@@ -199,11 +171,11 @@ h1 em, h2 em { color: var(--accent); font-style: normal; }
 
 .captain {
   --accent: var(--sprout);
-  background: #12171a;
+  background: radial-gradient(ellipse at 50% 100%, #24343a, #131d23 48%, #090f16 85%);
 }
 .captain .slide-content { inset: 213px 126px auto; text-align: center; }
 .captain h2 { font-size: 104px; line-height: 1.1; }
-.captain h2 em { font-size: 137px; }
+.captain h2 em { display: inline-block; font-size: 137px; }
 .captain blockquote footer {
   margin-top: 33px;
   font-size: 29px;
@@ -219,13 +191,16 @@ h1 em, h2 em { color: var(--accent); font-style: normal; }
 .return {
   --accent: var(--sprout);
   background: #101922;
-  --veil: linear-gradient(90deg, #101922 0%, #101922 45%, #1019225e 62%, transparent 80%);
+  --veil: linear-gradient(90deg, #0a121bef 0%, #0a121bc7 35%, #0a121b30 62%, transparent 85%);
 }
 .return .slide-content { top: 301px; }
-.return .scene { left: 740px; }
-.return .scene img {
-  object-position: right 62%;
-  transform-origin: right 65%;
+.detector-light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 75% 53%, #cddd8f49, #94a96f18 24%, transparent 43%);
+  transform-origin: 75% 53%;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* === Returning to Earth === */
@@ -237,10 +212,10 @@ h1 em, h2 em { color: var(--accent); font-style: normal; }
 .tree .lede { width: 718px; }
 
 .closing {
-  --veil: linear-gradient(0deg, #171b10 0%, #171b10f9 15%, #171b10ba 37%, #171b1020 69%, transparent),
+  --veil: linear-gradient(0deg, #171b10 0%, #161a13fa 11%, #161a13d9 39%, #161a1329 70%, transparent),
     linear-gradient(90deg, #171b10aa, transparent 82%);
 }
-.closing .scene img { object-position: center 35%; }
+.closing .scene img { object-position: center; transform-origin: 73% 42%; }
 .closing .slide-content { inset: auto 126px 155px; }
 .closing h2 { font-size: 101px; }
 .film-credit {

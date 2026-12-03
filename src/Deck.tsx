@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { slides } from './slides'
 
@@ -11,10 +11,20 @@ function clampSlide(index: number) {
 }
 
 export function Deck() {
-  const [index, setIndex] = useState(0)
+  const [{ index, previous }, setNavigation] = useState({
+    index: 0,
+    previous: null as number | null,
+  })
   const viewport = useRef<HTMLElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const swipeStart = useRef<{ x: number; y: number } | null>(null)
+
+  const goTo = useCallback((destination: (current: number) => number) => {
+    setNavigation((current) => {
+      const next = clampSlide(destination(current.index))
+      return next === current.index ? current : { index: next, previous: current.index }
+    })
+  }, [])
 
   useLayoutEffect(() => {
     const viewportElement = viewport.current!
@@ -44,28 +54,28 @@ export function Deck() {
         case 'PageDown':
         case ' ':
           event.preventDefault()
-          if (!event.repeat) setIndex((current) => clampSlide(current + 1))
+          if (!event.repeat) goTo((current) => current + 1)
           break
         case 'ArrowLeft':
         case 'ArrowUp':
         case 'PageUp':
           event.preventDefault()
-          if (!event.repeat) setIndex((current) => clampSlide(current - 1))
+          if (!event.repeat) goTo((current) => current - 1)
           break
         case 'Home':
           event.preventDefault()
-          setIndex(0)
+          goTo(() => 0)
           break
         case 'End':
           event.preventDefault()
-          setIndex(lastSlide)
+          goTo(() => lastSlide)
           break
       }
     }
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [goTo])
 
   useLayoutEffect(() => {
     const slide = stage.current?.querySelector('.slide.active')
@@ -73,21 +83,46 @@ export function Deck() {
 
     const motion = gsap.matchMedia()
     motion.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.from(slide.querySelector('.slide-content'), {
-        opacity: 0.78,
-        y: 6,
-        duration: 0.24,
-        ease: 'power2.out',
-      })
+      const outgoing = stage.current?.querySelector('.slide.departing')
+      const timeline = gsap.timeline({ defaults: { ease: 'power2.out' } })
+      if (outgoing) {
+        // Dissolve the pictures together, but sequence the type so it never doubles.
+        const textLayers = '.frame-top, .slide-content, .frame-bottom'
+        gsap.set(outgoing, { autoAlpha: 1 })
+        timeline
+          .to(outgoing.querySelectorAll(textLayers), { opacity: 0, duration: 0.1 }, 0)
+          .from(slide, { opacity: 0, duration: 0.38 }, 0)
+          .from(slide.querySelectorAll(textLayers), { opacity: 0, duration: 0.22 }, 0.1)
+          .set(outgoing, { autoAlpha: 0 }, 0.38)
+      }
 
-      // Save camera movement for the opening and the return to Earth.
       const image = slide.querySelector('.scene img')
-      if (image && slide.matches('.cover, .return, .closing')) {
-        gsap.from(image, { scale: 1.025, duration: 0.9, ease: 'power2.out' })
+      if (image && slide.matches('.cover, .relationship, .tree, .closing')) {
+        timeline.from(image, { scale: 1.055, duration: 1.65, ease: 'sine.out' }, 0)
+      }
+      if (slide.matches('.evidence')) {
+        timeline.from(slide.querySelector('.scene'), {
+          clipPath: 'inset(0 0 92% 0)',
+          duration: 0.75,
+        }, 0.08)
+      }
+      if (slide.matches('.captain')) {
+        timeline.from(slide.querySelector('h2 em'), {
+          opacity: 0.45,
+          y: 15,
+          duration: 0.55,
+        }, 0.16)
+      }
+      if (slide.matches('.return')) {
+        timeline.fromTo(slide.querySelector('.detector-light'),
+          { opacity: 0.75, scale: 0.55 },
+          { opacity: 0, scale: 1.25, duration: 0.95 },
+          0.12,
+        )
       }
     })
     return () => motion.revert()
-  }, [index])
+  }, [index, previous])
 
   return (
     <main
@@ -109,7 +144,7 @@ export function Deck() {
         const x = touch.clientX - start.x
         const y = touch.clientY - start.y
         if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.5) {
-          setIndex((current) => clampSlide(current + (x < 0 ? 1 : -1)))
+          goTo((current) => current + (x < 0 ? 1 : -1))
         }
       }}
       onTouchCancel={() => { swipeStart.current = null }}
@@ -124,7 +159,7 @@ export function Deck() {
         {slides.map((slide, position) => (
           <section
             key={slide.title}
-            className={`slide ${slide.layout}${position === index ? ' active' : ''}`}
+            className={`slide ${slide.layout}${position === index ? ' active' : position === previous ? ' departing' : ''}`}
             aria-label={slide.title}
             aria-hidden={position !== index}
           >
@@ -136,19 +171,13 @@ export function Deck() {
                 <div className="shade" aria-hidden="true" />
               </>
             )}
-            <div className="frame" aria-hidden="true" />
+            {slide.layout === 'return' && <div className="detector-light" aria-hidden="true" />}
             <header className="frame-top">
               <span className="chapter">{slide.chapter}</span>
               <span>{slide.label}</span>
             </header>
             <div className="slide-content">{slide.content}</div>
             <footer className="frame-bottom" aria-hidden="true">
-              {position === 0 && (
-                <span className="nav-hint">
-                  <span className="key-hint">← → <span>Change slide</span></span>
-                  <span className="swipe-hint">Swipe to change slide</span>
-                </span>
-              )}
               <span>{String(position + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span>
             </footer>
           </section>

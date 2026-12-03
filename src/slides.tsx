@@ -3,6 +3,8 @@ import seed from './assets/seed.webp'
 import care from './assets/care.webp'
 import ship from './assets/ship.webp'
 import tree from './assets/tree.webp'
+import detector from './assets/detector.webp'
+import meadow from './assets/meadow.webp'
 
 export type Slide = {
   chapter: string
@@ -117,7 +119,10 @@ export const slides: Slide[] = [
     label: 'Axiom / Holo-detector',
     title: 'A seedling brings them home',
     layout: 'return',
-    scene: shipScene,
+    scene: {
+      source: detector,
+      alt: 'A green light illuminates the seedling inside a circular steel detector.',
+    },
     content: (
       <>
         <h2>A seedling<br />brings them <em>home.</em></h2>
@@ -143,7 +148,10 @@ export const slides: Slide[] = [
     label: 'Earth',
     title: 'Progress is what we’re willing to nurture',
     layout: 'closing',
-    scene: treeScene,
+    scene: {
+      source: meadow,
+      alt: 'At dawn, a lone tree on the horizon overlooks broad fields of newly cultivated land.',
+    },
     content: (
       <>
         <h2>Progress is what<br />we’re willing<br />to <em>nurture.</em></h2>
