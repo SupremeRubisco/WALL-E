@@ -73,15 +73,18 @@ export function Deck() {
 
     const motion = gsap.matchMedia()
     motion.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.timeline({ defaults: { ease: 'power2.out' } })
-        .from(slide.querySelector('.scene'), { scale: 1.045, duration: 1.25, ease: 'power1.out' }, 0)
-        .from(slide.querySelector('.exposure'), { opacity: 0.72, duration: 0.52 }, 0)
-        .from(slide.querySelectorAll('[data-reveal]'), {
-          opacity: 0,
-          y: 22,
-          stagger: 0.075,
-          duration: 0.58,
-        }, 0.07)
+      gsap.from(slide.querySelector('.slide-content'), {
+        opacity: 0.78,
+        y: 6,
+        duration: 0.24,
+        ease: 'power2.out',
+      })
+
+      // Save camera movement for the opening and the return to Earth.
+      const image = slide.querySelector('.scene img')
+      if (image && slide.matches('.cover, .return, .closing')) {
+        gsap.from(image, { scale: 1.025, duration: 0.9, ease: 'power2.out' })
+      }
     })
     return () => motion.revert()
   }, [index])
@@ -125,11 +128,14 @@ export function Deck() {
             aria-label={slide.title}
             aria-hidden={position !== index}
           >
-            <div className="scene">
-              {slide.scene && <img src={slide.scene.source} alt={slide.scene.alt} draggable={false} />}
-            </div>
-            <div className="shade" aria-hidden="true" />
-            <div className="exposure" aria-hidden="true" />
+            {slide.scene && (
+              <>
+                <div className="scene">
+                  <img src={slide.scene.source} alt={slide.scene.alt} draggable={false} />
+                </div>
+                <div className="shade" aria-hidden="true" />
+              </>
+            )}
             <div className="frame" aria-hidden="true" />
             <header className="frame-top">
               <span className="chapter">{slide.chapter}</span>
@@ -137,11 +143,12 @@ export function Deck() {
             </header>
             <div className="slide-content">{slide.content}</div>
             <footer className="frame-bottom" aria-hidden="true">
-              <div className="frame-progress">
-                {slides.map(({ title }, step) => (
-                  <span key={title} className={step <= position ? 'traversed' : ''} />
-                ))}
-              </div>
+              {position === 0 && (
+                <span className="nav-hint">
+                  <span className="key-hint">← → <span>Change slide</span></span>
+                  <span className="swipe-hint">Swipe to change slide</span>
+                </span>
+              )}
               <span>{String(position + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span>
             </footer>
           </section>

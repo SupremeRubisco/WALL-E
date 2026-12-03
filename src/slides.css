@@ -39,7 +39,7 @@ p, h1, h2, blockquote { margin: 0; }
 .slide.cold { --accent: #a5d0e9; }
 
 /* === Image plane and viewfinder === */
-.scene, .shade, .exposure { position: absolute; inset: 0; }
+.scene, .shade { position: absolute; inset: 0; }
 .scene { overflow: hidden; }
 .scene img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--image-position); }
 .shade {
@@ -47,7 +47,6 @@ p, h1, h2, blockquote { margin: 0; }
     linear-gradient(180deg, #0a0909e6 0%, transparent 20%, transparent 78%, #0a0909e8 100%),
     var(--veil);
 }
-.exposure { background: #0d0d0c; opacity: 0; z-index: 3; pointer-events: none; }
 
 .frame {
   position: absolute;
@@ -80,12 +79,20 @@ p, h1, h2, blockquote { margin: 0; }
   color: #eee5d1;
 }
 .frame-top { top: 78px; }
-.frame-bottom { bottom: 77px; }
+.frame-bottom { bottom: 77px; justify-content: flex-end; }
 .chapter { display: flex; align-items: center; gap: 15px; color: var(--accent); }
 .chapter::before { content: ''; width: 9px; height: 9px; background: currentColor; }
-.frame-progress { display: flex; align-items: center; gap: 8px; }
-.frame-progress span { width: 35px; height: 3px; background: #eee5d154; }
-.frame-progress .traversed { background: var(--accent); }
+.nav-hint {
+  margin-right: auto;
+  font-size: 25px;
+  color: var(--accent);
+}
+.key-hint span { margin-left: 12px; color: var(--text); }
+.swipe-hint { display: none; }
+@media (pointer: coarse) {
+  .key-hint { display: none; }
+  .swipe-hint { display: inline; }
+}
 
 /* === Typesetting === */
 .slide-content { position: absolute; z-index: 1; left: 126px; top: 220px; }
@@ -101,128 +108,147 @@ p, h1, h2, blockquote { margin: 0; }
 h1, h2 {
   font-family: var(--display);
   font-weight: 700;
-  letter-spacing: -0.085em;
-  line-height: 0.99;
+  letter-spacing: -0.046em;
+  line-height: 1.02;
   text-wrap: nowrap;
 }
-h1 { font-size: 154px; }
-h2 { font-size: 109px; }
+h1 { font-size: 145px; }
+h2 { font-size: 104px; }
 h1 em, h2 em { color: var(--accent); font-style: normal; }
 .lede {
-  width: 740px;
-  margin-top: 44px;
-  padding-left: 27px;
-  border-left: 2px solid var(--accent);
+  width: 770px;
+  margin-top: 38px;
   color: var(--text);
-  font-size: 33px;
-  line-height: 1.45;
+  font-size: 35px;
+  line-height: 1.46;
   text-wrap: pretty;
 }
 
 /* === Earth, then a closer look at the specimen === */
-.cover .slide-content { top: 290px; }
+.cover .slide-content { top: 253px; }
 .cover .lede { width: 680px; }
 .cover .scene { filter: saturate(0.91); }
 
 .evidence { --accent: var(--sprout); }
-.evidence .scene { inset: 112px 88px 113px 790px; border: 1px solid #bc9b6959; }
-.evidence .scene img { object-position: 78% center; }
+.evidence .scene { inset: 144px 100px 140px 1016px; border: 1px solid #a398745c; }
+.evidence .scene img {
+  object-position: 88% 56%;
+  transform: scale(1.34);
+  transform-origin: 83% 53%;
+}
 .evidence .shade {
-  background: linear-gradient(90deg, #18150e 0%, #18150e 39%, transparent 58%),
-    linear-gradient(0deg, #171510 8%, transparent 25%, transparent 83%, #171510 96%);
+  background: linear-gradient(90deg, #171510 0%, #171510 53%, transparent 61%);
 }
-.evidence .slide-content { inset: 236px 123px 155px 126px; }
-.evidence .lede { width: 710px; }
-.annotation {
-  position: absolute;
-  right: 9px;
-  bottom: 18px;
-  background: #171510e8;
-  border-top: 1px solid var(--accent);
-  padding: 15px 20px;
-  color: var(--accent);
-  font-size: 22px;
-  line-height: 1.45;
-}
-.annotation span { color: var(--text); }
+.evidence .slide-content { top: 305px; }
+.evidence h2 { font-size: 96px; }
+.evidence .lede { width: 704px; }
 
 /* === The relationship grows around the plant === */
 .relationship {
   --accent: var(--sprout);
-  --veil: linear-gradient(90deg, #17140dfc 0%, #17140ded 28%, #17140d65 52%, transparent 75%);
+  --veil: linear-gradient(90deg, #17140dfc 0%, #17140de8 31%, #17140d30 54%, transparent 72%);
 }
 .relationship .slide-content { top: 202px; }
-.relationship h2 { font-size: 100px; }
-.relationship .scene img { object-position: 77% center; }
-.relationship .scene { left: 460px; }
-.beats { margin-top: 43px; width: 710px; }
+.relationship h2 { font-size: 94px; }
+.relationship .scene img { object-position: 62% center; }
+.relationship .scene { left: 650px; }
+.beats { margin-top: 46px; width: 740px; }
 .beats p {
   border-top: 1px solid #d8cda052;
-  padding: 21px 0 22px;
-  font-size: 30px;
+  padding: 23px 0 26px;
+  font-size: 33px;
   line-height: 1.4;
   color: var(--text);
 }
 .beats strong {
   display: block;
-  font-size: 22px;
-  letter-spacing: 0.11em;
+  font-size: 25px;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--accent);
   margin-bottom: 8px;
 }
 
 /* === Aboard the Axiom === */
-.cold, .return {
-  --veil: linear-gradient(90deg, #090f16fa 0%, #0b131ceb 27%, #0a121c91 55%, #0b131c15 87%);
+.comparison {
+  background: #211b12;
+  --veil: linear-gradient(90deg, #211b12 0%, #211b12 49.9%, #0a1724ba 50%, #09162172);
 }
-.comparison .slide-content { top: 221px; }
+.comparison .scene { left: 50%; }
+.comparison .scene img { object-position: 91% center; }
+.comparison .slide-content { inset: 232px 126px auto; }
+.comparison h2 { font-size: 101px; }
 .comparisons {
-  margin-top: 59px;
+  margin-top: 76px;
   display: grid;
-  grid-template-columns: 355px 475px;
-  gap: 48px;
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: 116px;
 }
-.comparisons > div { padding-top: 22px; border-top: 2px solid var(--accent); }
+.comparisons > div {
+  border-top: 2px solid var(--accent);
+  padding-top: 24px;
+}
 .comparisons > div:first-child { --accent: var(--sprout); }
-.comparisons .eyebrow { font-size: 21px; margin-bottom: 16px; }
-.comparisons p:last-child { font-size: 30px; line-height: 1.45; color: var(--text); }
+.comparisons .eyebrow { font-size: 27px; margin-bottom: 18px; }
+.comparisons p:last-child {
+  max-width: 610px;
+  color: var(--paper);
+  font-size: 35px;
+  line-height: 1.46;
+}
 
-.captain .slide-content { top: 211px; }
-.captain h2 { font-size: 116px; }
+.captain {
+  --accent: var(--sprout);
+  background: #12171a;
+}
+.captain .slide-content { inset: 213px 126px auto; text-align: center; }
+.captain h2 { font-size: 104px; line-height: 1.1; }
+.captain h2 em { font-size: 137px; }
 .captain blockquote footer {
-  margin: 36px 0 0 6px;
-  font-size: 24px;
+  margin-top: 33px;
+  font-size: 29px;
   color: var(--accent);
 }
-.captain blockquote footer span { margin-left: 22px; color: var(--text); }
-.captain .lede { margin-top: 44px; width: 865px; font-size: 30px; }
+.captain blockquote footer span { margin-left: 25px; color: var(--text); }
+.captain .lede {
+  margin: 64px auto 0;
+  width: 1040px;
+  font-size: 32px;
+}
 
-.return { --accent: var(--sprout); }
-.return .slide-content { top: 263px; }
-.return .scene img { object-position: 85% center; }
-.return .scene { left: 310px; }
+.return {
+  --accent: var(--sprout);
+  background: #101922;
+  --veil: linear-gradient(90deg, #101922 0%, #101922 45%, #1019225e 62%, transparent 80%);
+}
+.return .slide-content { top: 301px; }
+.return .scene { left: 740px; }
+.return .scene img {
+  object-position: right 62%;
+  transform-origin: right 65%;
+}
 
 /* === Returning to Earth === */
 .tree, .closing { --accent: var(--sprout); }
 .tree {
-  --veil: linear-gradient(90deg, #191b10fb 0%, #191b10ef 27%, #191b10b2 45%, transparent 71%);
+  --veil: linear-gradient(90deg, #191b10fc 0%, #191b10f2 31%, #191b1066 55%, transparent 74%);
 }
-.tree .slide-content { top: 327px; }
-.tree .lede { width: 705px; }
+.tree .slide-content { top: 264px; }
+.tree .lede { width: 718px; }
+
 .closing {
-  --veil: linear-gradient(90deg, #12150ef8 0%, #12150edf 33%, #12150e86 56%, #15180c11 85%);
+  --veil: linear-gradient(0deg, #171b10 0%, #171b10f9 15%, #171b10ba 37%, #171b1020 69%, transparent),
+    linear-gradient(90deg, #171b10aa, transparent 82%);
 }
-.closing .slide-content { top: 263px; }
-.closing h2 { font-size: 107px; }
+.closing .scene img { object-position: center 35%; }
+.closing .slide-content { inset: auto 126px 155px; }
+.closing h2 { font-size: 101px; }
 .film-credit {
-  margin-top: 72px;
-  width: 720px;
-  border-top: 1px solid #e2e7c16e;
-  padding-top: 18px;
+  margin-top: 38px;
+  width: 880px;
   color: var(--text);
-  font-size: 24px;
-  line-height: 1.5;
+  font-size: 27px;
+  line-height: 1.46;
 }
 
 /* === Slide cuts and reduced motion === */

@@ -35,9 +35,9 @@ export const slides: Slide[] = [
     scene: earthScene,
     content: (
       <>
-        <p className="eyebrow" data-reveal>The plant as a symbol of growth</p>
-        <h1 data-reveal>More Than<br /><em>Survival.</em></h1>
-        <p className="lede" data-reveal>A single seedling exposes what a civilization in perfect comfort has forgotten about growth.</p>
+        <p className="eyebrow">The plant as a symbol of growth</p>
+        <h1>More Than<br /><em>Survival.</em></h1>
+        <p className="lede">A single seedling exposes what a civilization in perfect comfort has forgotten about growth.</p>
       </>
     ),
   },
@@ -50,11 +50,9 @@ export const slides: Slide[] = [
     content: (
       <>
         <div className="copy">
-          <p className="eyebrow" data-reveal>The seedling</p>
-          <h2 data-reveal>Earth was<br />already <em>healing.</em></h2>
-          <p className="lede" data-reveal>The plant takes root before WALL·E finds it. In turning a discarded boot into a pot, he gives the life already growing there room to continue.</p>
+          <h2>Earth was<br />already <em>healing.</em></h2>
+          <p className="lede">The plant takes root before WALL·E finds it. In turning a discarded boot into a pot, he gives the life already growing there room to continue.</p>
         </div>
-        <p className="annotation" data-reveal>Discarded boot<br /><span>Repurposed as a planter</span></p>
       </>
     ),
   },
@@ -69,10 +67,10 @@ export const slides: Slide[] = [
     },
     content: (
       <>
-        <h2 data-reveal>Something to<br />protect <em>together.</em></h2>
+        <h2>Something to<br />protect <em>together.</em></h2>
         <div className="beats">
-          <p data-reveal><strong>The discovery</strong>EVE stores the plant and goes dormant. Her recordings later show her how WALL·E cared for her.</p>
-          <p data-reveal><strong>The choice</strong>EVE puts the plant aside to help him. WALL·E hands it back so she can complete the mission that will take them both home.</p>
+          <p><strong>The discovery</strong>EVE stores the plant and goes dormant. Her recordings later show her how WALL·E cared for her.</p>
+          <p><strong>The choice</strong>EVE puts the plant aside to help him. WALL·E hands it back so she can complete the mission that will take them both home.</p>
         </div>
       </>
     ),
@@ -85,13 +83,13 @@ export const slides: Slide[] = [
     scene: shipScene,
     content: (
       <>
-        <h2 data-reveal>Two kinds<br />of protection.</h2>
+        <h2>Two kinds<br />of protection.</h2>
         <div className="comparisons">
-          <div data-reveal>
+          <div>
             <p className="eyebrow">WALL·E / The boot</p>
             <p>WALL·E shelters the plant so it can keep growing.</p>
           </div>
-          <div data-reveal>
+          <div>
             <p className="eyebrow">AUTO / Directive A113</p>
             <p>AUTO keeps the passengers alive. Centuries of dependence leave them too weak to stand easily.</p>
           </div>
@@ -103,15 +101,14 @@ export const slides: Slide[] = [
     chapter: 'The captain stands',
     label: 'Axiom',
     title: 'I want to live',
-    layout: 'captain cold',
-    scene: shipScene,
+    layout: 'captain',
     content: (
       <>
         <blockquote>
-          <h2 data-reveal>“I don’t want to<br />survive! <em>I want<br />to live!”</em></h2>
-          <footer data-reveal>Captain McCrea <span>01:06:52–01:06:55</span></footer>
+          <h2>“I don’t want to survive!<br /><em>I want to live!”</em></h2>
+          <footer>Captain McCrea <span>01:06:52–01:06:55</span></footer>
         </blockquote>
-        <p className="lede" data-reveal>After reviving the plant with water, McCrea chooses to care for Earth. He rises against AUTO to Strauss’s <i>Also sprach Zarathustra</i>, making a single step feel like an evolutionary leap.</p>
+        <p className="lede">After reviving the plant with water, McCrea chooses to care for Earth. He rises against AUTO to Strauss’s <i>Also sprach Zarathustra</i>, making a single step feel like an evolutionary leap.</p>
       </>
     ),
   },
@@ -123,9 +120,8 @@ export const slides: Slide[] = [
     scene: shipScene,
     content: (
       <>
-        <p className="eyebrow" data-reveal>The holo-detector</p>
-        <h2 data-reveal>A seedling<br />brings them <em>home.</em></h2>
-        <p className="lede" data-reveal>WALL·E holds the detector open while the robots pass the plant to EVE. Once she places it inside, the Axiom carries its passengers back to Earth.</p>
+        <h2>A seedling<br />brings them <em>home.</em></h2>
+        <p className="lede">WALL·E holds the detector open while the robots pass the plant to EVE. Once she places it inside, the Axiom carries its passengers back to Earth.</p>
       </>
     ),
   },
@@ -137,8 +133,8 @@ export const slides: Slide[] = [
     scene: treeScene,
     content: (
       <>
-        <h2 data-reveal>The boot<br />is still there.</h2>
-        <p className="lede" data-reveal>The credits trace a return to farming and art. Under the mature tree, WALL·E and EVE hold hands. The boot at its roots carries a piece of the ruined world into the one they helped grow.</p>
+        <h2>The boot<br />is still there.</h2>
+        <p className="lede">The credits trace a return to farming and art. Under the mature tree, WALL·E and EVE hold hands. The boot at its roots carries a piece of the ruined world into the one they helped grow.</p>
       </>
     ),
   },
@@ -150,8 +146,8 @@ export const slides: Slide[] = [
     scene: treeScene,
     content: (
       <>
-        <h2 data-reveal>Progress is what<br />we’re willing<br />to <em>nurture.</em></h2>
-        <p className="film-credit" data-reveal>Film cited<br /><cite>WALL·E</cite>. Directed by Andrew Stanton,<br />Pixar Animation Studios, Walt Disney Pictures, 2008.</p>
+        <h2>Progress is what<br />we’re willing<br />to <em>nurture.</em></h2>
+        <p className="film-credit"><cite>WALL·E</cite>. Directed by Andrew Stanton.<br />Pixar Animation Studios, Walt Disney Pictures, 2008.</p>
       </>
     ),
   },
