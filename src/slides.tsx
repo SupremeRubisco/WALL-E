@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import seed from './assets/seed.webp'
-import care from './assets/care.webp'
+import specimen from './assets/specimen.webp'
+import connection from './assets/connection.webp'
 import ship from './assets/ship.webp'
 import tree from './assets/tree.webp'
 import detector from './assets/detector.webp'
@@ -48,7 +49,10 @@ export const slides: Slide[] = [
     label: 'Earth',
     title: 'Earth was already healing',
     layout: 'evidence',
-    scene: earthScene,
+    scene: {
+      source: specimen,
+      alt: 'Seen from above, a green seedling emerges through cracked gray concrete.',
+    },
     content: (
       <>
         <div className="copy">
@@ -64,8 +68,8 @@ export const slides: Slide[] = [
     title: 'Something to protect together',
     layout: 'relationship',
     scene: {
-      source: care,
-      alt: 'Two mechanical grippers shelter a seedling in a boot.',
+      source: connection,
+      alt: 'A weathered ochre gripper reaches toward a smooth ivory gripper in a dark teal bay.',
     },
     content: (
       <>

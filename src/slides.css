@@ -101,16 +101,15 @@ h1 em, h2 em { color: var(--accent); font-style: normal; }
 .cover .lede { width: 680px; }
 .cover .scene { filter: saturate(0.91); }
 
-.evidence { --accent: var(--sprout); }
-.evidence .scene { inset: 144px 100px 140px 1016px; border: 1px solid #a398745c; }
-.evidence .scene img {
-  object-position: 88% 56%;
-  transform: scale(1.34);
-  transform-origin: 83% 53%;
+.evidence {
+  --accent: #34501e;
+  --text: #353b33;
+  color: #242b22;
+  background: #e2e3d9;
 }
-.evidence .shade {
-  background: linear-gradient(90deg, #171510 0%, #171510 53%, transparent 61%);
-}
+.evidence .scene { inset: 144px 100px 140px 1016px; }
+.evidence .shade { display: none; }
+.evidence :is(.frame-top, .frame-bottom) { color: var(--text); }
 .evidence .slide-content { top: 305px; }
 .evidence h2 { font-size: 96px; }
 .evidence .lede { width: 704px; }
@@ -118,12 +117,11 @@ h1 em, h2 em { color: var(--accent); font-style: normal; }
 /* === The relationship grows around the plant === */
 .relationship {
   --accent: var(--sprout);
-  --veil: linear-gradient(90deg, #17140dfc 0%, #17140de8 31%, #17140d30 54%, transparent 72%);
+  --veil: linear-gradient(90deg, #07191bf5 0%, #07191bd9 36%, #07191b2c 59%, transparent 77%);
 }
 .relationship .slide-content { top: 202px; }
 .relationship h2 { font-size: 94px; }
-.relationship .scene img { object-position: 62% center; }
-.relationship .scene { left: 650px; }
+.relationship .scene img { transform-origin: 74% center; }
 .beats { margin-top: 46px; width: 740px; }
 .beats p {
   border-top: 1px solid #d8cda052;
