@@ -185,7 +185,7 @@ a { color: inherit; text-decoration: none; }
     linear-gradient(0deg, #17130f 0%, transparent 18%, transparent 92%, #17130f69 100%);
 }
 [data-passage='field'] .journey__shade {
-  background: linear-gradient(270deg, #141a11ee 0%, #141a11b9 24%, transparent 63%),
+  background: linear-gradient(270deg, #141a11f5 0%, #141a11d9 32%, #141a11bb 43%, #141a1140 54%, transparent 68%),
     linear-gradient(0deg, #141a11 0%, transparent 23%, transparent 90%, #141a1169 100%);
 }
 .journey__veil { background: #13160f; opacity: var(--cut, 0); }
