@@ -19,7 +19,7 @@ export function ramp(start: number, end: number, value: number) {
 }
 
 export function sampleJourney(y: number, viewHeight: number, sections: { top: number; height: number }[]): ShotPosition {
-  const sightline = y + viewHeight * .24
+  const sightline = y + viewHeight * .42
   let current = 0
   for (let i = 1; i < sections.length && sections[i].top <= sightline; i++) current = i
   const { top, height } = sections[current]
@@ -27,9 +27,9 @@ export function sampleJourney(y: number, viewHeight: number, sections: { top: nu
   const distanceIn = sightline - top
   const distanceOut = next ? next.top - sightline : Infinity
   // Complete the last shot while the canvas is still pinned so the tree has time to read.
-  const travelDistance = next ? height : Math.max(height * .32, height - viewHeight)
-  const incoming = current === 0 ? 0 : 1 - ramp(.018, .145, distanceIn / viewHeight)
-  const outgoing = 1 - ramp(.018, .11, distanceOut / viewHeight)
+  const travelDistance = next ? height : Math.max(height * .48, height - viewHeight * .64)
+  const incoming = current === 0 ? 0 : 1 - ramp(.008, .095, distanceIn / viewHeight)
+  const outgoing = 1 - ramp(.008, .082, distanceOut / viewHeight)
   return { index: current, progress: clampUnit(distanceIn / travelDistance), cover: Math.max(incoming, outgoing) }
 }
 

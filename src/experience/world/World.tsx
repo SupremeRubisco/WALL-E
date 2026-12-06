@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, PerspectiveCamera } from 'three'
@@ -10,9 +10,7 @@ import { ramp, travel } from './travel'
 import type { ExperimentValue, Playback } from './travel'
 import type { Point } from './geometry'
 
-const PostEffects = lazy(() => import('./PostEffects'))
 const desktopFraming = '(min-width: 801px) and (min-aspect-ratio: 4/5)'
-const bloomDisplay = desktopFraming + ' and (pointer: fine)'
 
 type Shot = { eye: Point; target: Point }
 type CameraPath = {
@@ -32,25 +30,25 @@ const paths: Record<PassageId, CameraPath> = {
     start: { eye: [3.5, 2.67, 8.6], target: [0, 1.14, -.5] },
     end: { eye: [.8, 1.40, 3.64], target: [.13, 1.12, -.33] },
     framing: .23, lens: 41, still: .46, land: .92, lift: .33,
-    mobileBack: 2.1, mobileShift: .16,
+    mobileBack: 3.1, mobileShift: .24,
   },
   roots: {
     start: { eye: [1.10, .75, 6.35], target: [0, -.13, 0] },
     end: { eye: [.24, -2.09, 5.52], target: [0, -1.36, 0] },
     framing: -.22, lens: 41, still: .53, land: .57, lift: -.36,
-    mobileBack: 4.4, mobileShift: .13,
+    mobileBack: 6.4, mobileShift: .202,
   },
   shelter: {
     start: { eye: [5.10, 2.45, 6.92], target: [0, 1.17, 0] },
     end: { eye: [2.13, 2.83, 6.22], target: [0, 1.17, 0] },
     framing: .18, lens: 45, still: .58, land: .59, lift: .18,
-    mobileBack: 8.5, mobileShift: .24,
+    mobileBack: 9.9, mobileShift: .31,
   },
   field: {
     start: { eye: [2.1, 1.68, 4.9], target: [.13, 1.12, -.28] },
     end: { eye: [4.57, 3.96, 14.7], target: [.18, 3.24, -.3] },
     framing: -.225, lens: 45, still: 1, land: 1, lift: .58,
-    mobileBack: 6.2, mobileShift: .21,
+    mobileBack: 6.2, mobileShift: .20,
   },
 }
 
@@ -68,7 +66,7 @@ function Camera({ passage, playback }: { passage: PassageId; playback: Playback 
 
     const { start, end } = path
     const aspect = width / height
-    const narrow = width <= 800 || aspect <= .8
+    const narrow = !window.matchMedia(desktopFraming).matches
     const cutaway = passage === 'roots' || passage === 'shelter'
     const mobileBack = narrow ? Math.max(0, 1.14 - aspect) * path.mobileBack : 0
     if (reframe) {
@@ -122,7 +120,8 @@ function RenderLifecycle({ onPresent, redraw, index, active, motion }: {
 
   useLayoutEffect(() => {
     redraw.current = invalidate
-    const lose = () => {
+    const lose = (event: Event) => {
+      event.preventDefault()
       draw.current.lost = true
       onPresent(null)
     }
@@ -142,15 +141,13 @@ function RenderLifecycle({ onPresent, redraw, index, active, motion }: {
   return null
 }
 
-function displayQuality() {
-  const cinematic = window.matchMedia(bloomDisplay).matches
-  const maxDpr = cinematic && window.innerWidth * window.innerHeight <= 3_200_000 ? 1.4 : 1.15
-  return { cinematic, maxDpr }
+function pixelRatio() {
+  const area = Math.max(1, window.innerWidth * window.innerHeight)
+  return Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2_400_000 / area))
 }
 
 const canvasCamera = { near: .075, far: 195 }
 const canvasGL = { alpha: false, antialias: true } as const
-const bloomGL = { alpha: false, antialias: false } as const
 
 export default function World({ passage, position, index, redraw, motion, active, water, aperture, onPresent }: Playback & {
   passage: PassageId
@@ -160,30 +157,21 @@ export default function World({ passage, position, index, redraw, motion, active
   aperture: RefObject<ExperimentValue>
   onPresent: (index: number | null) => void
 }) {
-  const [{ cinematic, maxDpr }, setQuality] = useState(displayQuality)
+  const [dpr, setDpr] = useState(pixelRatio)
   useEffect(() => {
-    const display = window.matchMedia(bloomDisplay)
-    const update = () => {
-      const next = displayQuality()
-      setQuality((current) => current.cinematic === next.cinematic && current.maxDpr === next.maxDpr ? current : next)
-    }
+    const update = () => setDpr(pixelRatio())
     window.addEventListener('resize', update, { passive: true })
-    display.addEventListener('change', update)
-    return () => {
-      window.removeEventListener('resize', update)
-      display.removeEventListener('change', update)
-    }
+    return () => window.removeEventListener('resize', update)
   }, [])
 
   const playback = { position, index, motion }
   return (
-    <Canvas dpr={[1, maxDpr]} frameloop="demand" camera={canvasCamera} gl={cinematic ? bloomGL : canvasGL} fallback={null}>
+    <Canvas dpr={dpr} frameloop="demand" camera={canvasCamera} gl={canvasGL} fallback={null}>
       <Camera passage={passage} playback={playback} />
       {passage === 'surface' && <Ruins playback={playback} />}
       {passage === 'roots' && <Roots water={water} motion={motion} active={active} />}
       {passage === 'shelter' && <Shelter aperture={aperture} />}
       {passage === 'field' && <Fields playback={playback} />}
-      {cinematic && <Suspense fallback={null}><PostEffects /></Suspense>}
       <RenderLifecycle index={index} active={active} motion={motion} onPresent={onPresent} redraw={redraw} />
     </Canvas>
   )

@@ -1,6 +1,6 @@
 # More Than Survival
 
-An interactive essay about the plant in Andrew Stanton’s *WALL·E*, and what it takes for a living thing to grow. The site uses Vite, React, TypeScript, GSAP, Three.js, React Three Fiber, Drei, and React Postprocessing.
+An interactive essay about the plant in Andrew Stanton’s *WALL·E*, and what it takes for a living thing to grow. The site uses Vite, React, TypeScript, Three.js, React Three Fiber, and GSAP.
 
 ## Run locally
 

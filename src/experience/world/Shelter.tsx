@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import type { RefObject } from 'react'
-import { RoundedBox } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, Color, DoubleSide, Group, MeshBasicMaterial, MeshPhysicalMaterial, PointLight } from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Seedling } from './Specimen'
 import { weathered } from './geometry'
 import { ramp } from './travel'
@@ -34,6 +34,7 @@ function ShelterHalf({ side, shell, glass }: { side: -1 | 1; shell: RefObject<Gr
 
 export function Shelter({ aperture }: { aperture: RefObject<ExperimentValue> }) {
   const steel = useMemo(() => weathered('#303f40', 14, 1.1, .65), [])
+  const base = useMemo(() => new RoundedBoxGeometry(3.9, .22, 3.9, 2, .095), [])
   const glass = useMemo(() => new MeshPhysicalMaterial({
     color: '#9ccecb', transparent: true, depthWrite: false, metalness: .24, roughness: .27, side: DoubleSide,
   }), [])
@@ -44,7 +45,7 @@ export function Shelter({ aperture }: { aperture: RefObject<ExperimentValue> }) 
   const ring = useRef<MeshBasicMaterial>(null)
   const pool = useRef<MeshBasicMaterial>(null)
   const last = useRef(-1)
-  useEffect(() => () => { steel.dispose(); glass.dispose() }, [steel, glass])
+  useEffect(() => () => { steel.dispose(); glass.dispose(); base.dispose() }, [steel, glass, base])
 
   useFrame(() => {
     const opening = aperture.current.value
@@ -96,7 +97,7 @@ export function Shelter({ aperture }: { aperture: RefObject<ExperimentValue> }) 
         )
       })}
 
-      <RoundedBox args={[3.9, .22, 3.9]} radius={.095} smoothness={3} material={steel} position={[0, .01, 0]} rotation={[0, Math.PI / 4, 0]} />
+      <mesh geometry={base} material={steel} position={[0, .01, 0]} rotation={[0, Math.PI / 4, 0]} />
       <mesh position={[0, .36, 0]} material={steel}><cylinderGeometry args={[1.64, 1.85, .48, 64]} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .61, 0]}>
         <ringGeometry args={[1.45, 1.482, 96]} />

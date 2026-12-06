@@ -44,8 +44,8 @@ const skyFragment = `
 
 export function Sky({ green }: { green: boolean }) {
   const palette = useMemo(() => ({
-    zenith: { value: new Color(green ? '#486571' : '#362119') },
-    horizon: { value: new Color(green ? '#b1a16f' : '#96603a') },
+    zenith: { value: new Color(green ? '#547b87' : '#362119') },
+    horizon: { value: new Color(green ? '#d8b984' : '#96603a') },
     sunlight: { value: new Color(green ? '#ffd597' : '#ffad59') },
   }), [green])
   return (

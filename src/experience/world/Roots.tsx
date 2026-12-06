@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, MathUtils, PointLight } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Seedling } from './Specimen'
-import { cylinderBetween, randomFrom } from './geometry'
+import { randomFrom, taperedTube } from './geometry'
 import type { Point } from './geometry'
 import type { ExperimentValue } from './travel'
 
@@ -34,15 +34,15 @@ const soilFragment = `
     float x = section.x;
     float y = section.y;
     float rough = noise(section * 4.5);
-    float depth = y - .27 + .13 * sin(x * .83) + .045 * sin(x * 9.) + .14 * rough;
-    float strata = .55 + .23 * sin(depth * 7.) + .14 * sin(depth * 22. + x * .32);
+    float depth = y - .12 + .12 * sin(x * .83) + .027 * sin(x * 9.) + .11 * rough;
+    float strata = .53 + .18 * sin(depth * 6.) + .11 * sin(depth * 19. + x * .32);
     float surface = smoothstep(-.17, .03, depth);
     float wet = exp(-abs(x * .42) - abs(y + 1.7) * .72) * moisture;
     vec3 mineral = mix(vec3(.036,.021,.014), vec3(.115,.067,.034), strata);
     float fine = noise(section * 100.) * (.9 - smoothstep(.8,2.,length(fwidth(section * 100.))));
     mineral *= .60 + rough * .31 + fine * .39;
     mineral = mix(mineral, mineral * vec3(.56,.72,.79), wet);
-    mineral += vec3(.07,.046,.018) * exp(-abs(depth)*13.);
+    mineral += vec3(.044,.030,.015) * exp(-abs(depth)*16.);
     vec3 color = mix(mineral, vec3(.034,.042,.028) * (.9 + .2 * rough), surface);
     gl_FragColor = vec4(color, 1.);
     #include <tonemapping_fragment>
@@ -79,21 +79,21 @@ const waterFragment = `
 function makeRoots() {
   const random = randomFrom(315)
   const segments: BufferGeometry[] = []
-  const diameter = [.055, .026, .013, .006]
+  const radius = [.035, .019, .009, .004]
   const growthWindow = [[-.25, .15], [.10, .50], [.37, .75], [.64, 1.0]]
-  const colors = ['#e0bd82', '#d5a76f', '#b58360', '#9d6f51'].map((value) => new Color(value))
+  const colors = ['#b29673', '#ba9a76', '#aa8468', '#956d56'].map((value) => new Color(value))
   let groups: { start: Point; angle: number; length: number; born: number }[] = [
     { start: [0, .039, 0], angle: -.25, length: 1.35, born: -.25 },
     { start: [0, .039, 0], angle: 1.02, length: .71, born: -.25 },
     { start: [0, .039, 0], angle: -.98, length: 1.12, born: -.25 },
   ]
 
-  for (let layer = 0; layer < diameter.length; layer++) {
+  for (let layer = 0; layer < radius.length; layer++) {
     const forks: typeof groups = []
     const [windowStart, windowEnd] = growthWindow[layer]
     for (const { start, angle, length, born } of groups) {
-      let last = start
-      let growsFrom = Math.max(windowStart, born)
+      const points = [start]
+      const growsFrom = Math.max(windowStart, born)
       for (let segment = 1; segment <= 5; segment++) {
         const step = segment / 5
         const bend = Math.sin(step * 4.4) * (random() - .4) * .24
@@ -102,29 +102,24 @@ function makeRoots() {
           start[1] - Math.cos(angle * .84 + bend) * step * length,
           start[2] + (random() - .48) * .084,
         ]
-        const base = diameter[layer] * (1 - (step - .2) * .44)
-        const tube = cylinderBetween(last, end, base, base * .90)
-        const growsUntil = MathUtils.lerp(Math.max(windowStart, born), windowEnd, step)
-        const count = tube.attributes.position.count
-        const channels = new Float32Array(count * 3)
-        const origins = new Float32Array(count * 3)
-        const intervals = new Float32Array(count * 2)
-        for (let i = 0; i < count; i++) {
-          colors[layer].toArray(channels, i * 3)
-          origins.set(last, i * 3)
-          intervals.set([growsFrom, growsUntil], i * 2)
-        }
-        tube.setAttribute('color', new BufferAttribute(channels, 3))
-        tube.setAttribute('rootOrigin', new BufferAttribute(origins, 3))
-        tube.setAttribute('rootInterval', new BufferAttribute(intervals, 2))
-        segments.push(tube)
-        last = end
-        growsFrom = growsUntil
+        points.push(end)
         if (segment === 3 || segment === 5) {
           const turn = segment === 3 ? angle + (.37 + random() * .29) * (random() < .5 ? -1 : 1) : angle * .69 + (random() - .5) * .49
-          forks.push({ start: end, angle: turn, length: length * (.55 + random() * .31), born: growsUntil })
+          forks.push({ start: end, angle: turn, length: length * (.55 + random() * .31), born: MathUtils.lerp(growsFrom, windowEnd, step) })
         }
       }
+      const { geometry, centers } = taperedTube(points, radius[layer], radius[layer] * .08, 15 - 2 * layer)
+      const count = geometry.attributes.position.count
+      const channels = new Float32Array(count * 3)
+      const arrival = new Float32Array(count)
+      for (let i = 0; i < count; i++) {
+        colors[layer].toArray(channels, i * 3)
+        arrival[i] = MathUtils.lerp(growsFrom, windowEnd, geometry.attributes.uv.getX(i))
+      }
+      geometry.setAttribute('color', new BufferAttribute(channels, 3))
+      geometry.setAttribute('rootCenter', new BufferAttribute(centers, 3))
+      geometry.setAttribute('rootArrival', new BufferAttribute(arrival, 1))
+      segments.push(geometry)
     }
     groups = forks
   }
@@ -195,8 +190,8 @@ export function Roots({ water, motion, active }: { water: RefObject<ExperimentVa
   return (
     <>
       <color attach="background" args={['#221a13']} />
-      <hemisphereLight args={['#f3ddab', '#5c4b36', 2.7]} />
-      <directionalLight position={[-1, 3, 4]} color="#f8d6a8" intensity={2.4} />
+      <hemisphereLight args={['#e9e4c2', '#594435', 2.1]} />
+      <directionalLight position={[-1, 3, 4]} color="#f2d8b4" intensity={1.7} />
       <pointLight ref={light} position={[1.3, -2.3, 1.56]} color="#98b6b0" intensity={uniforms.moisture.value * 6} />
       <mesh position={[0, 0, -1.15]}>
         <planeGeometry args={[36, 26]} />
@@ -206,17 +201,14 @@ export function Roots({ water, motion, active }: { water: RefObject<ExperimentVa
         <meshStandardMaterial vertexColors roughness={.76} onBeforeCompile={(shader) => {
           shader.uniforms.rootGrowth = growth
           shader.vertexShader = `
-            attribute vec3 rootOrigin;
-            attribute vec2 rootInterval;
+            attribute vec3 rootCenter;
+            attribute float rootArrival;
             uniform float rootGrowth;
           ` + shader.vertexShader.replace('#include <begin_vertex>', `
-            float tip = smoothstep(rootInterval.x, rootInterval.y, rootGrowth);
-            vec3 transformed = mix(rootOrigin, position, tip);
+            float tip = smoothstep(rootArrival, rootArrival + .115, rootGrowth);
+            vec3 transformed = mix(rootCenter, position, tip);
           `)
         }} />
-      </mesh>
-      <mesh position={[0, -.024, -.1]} scale={[.67, .105, .31]}>
-        <dodecahedronGeometry args={[1, 1]} /><meshStandardMaterial color="#55422e" roughness={1} />
       </mesh>
       <Seedling base={[0, .02, 0]} scale={.88} />
       <Water uniforms={uniforms} />

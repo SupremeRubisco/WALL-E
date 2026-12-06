@@ -25,7 +25,7 @@ The final question leads to the complete text of [ESSAY.md](ESSAY.md). The origi
 | Accent | Lichen `#d4ed9e` for the title, section markers, focus rings, and slider controls |
 | Closing page | Pale field green `#dce3ba` with deep olive type |
 | Display type | Instrument Serif Regular and Italic in sentence case |
-| Utility type | JetBrains Mono for location, scroll progress, and controls |
+| Utility type | JetBrains Mono for chapter navigation and controls |
 | Text | System sans-serif with short line lengths |
 
 The palette follows the environments. Amber dust gives way to rust-colored strata, a cold glass shelter, and dawn. The cover and static alternatives use the project’s original WebP illustrations. The live environments use low-poly geometry and surface shaders.
@@ -34,8 +34,8 @@ The palette follows the environments. Amber dust gives way to rust-colored strat
 
 - The camera, chapter cuts, dust, and tree growth follow the same scroll position and reverse with it. Brief cuts carry readers between environments while the text stays legible.
 - The soil and shelter controls are native range inputs with keyboard support, value descriptions, and plain-language outcomes.
-- The Motion control follows the system’s reduced-motion preference on entry. With motion off, the camera uses a stable composition in each passage and the controls still update the scene.
-- One WebGL canvas loads as the story approaches. Illustrated backgrounds and the complete HTML story are available if WebGL fails. The canvas renders on demand and rests between interactions. Bloom loads separately on wider displays with fine pointers.
+- The Motion control follows the system’s reduced-motion preference on entry and stays within reach in the chapter navigation. With motion off, the camera uses a stable composition in each passage and the controls still update the scene.
+- One WebGL canvas loads on approach. It renders on demand within a capped pixel budget. If WebGL fails, the chapter uses an illustration and the experiments describe each outcome in text.
 - The original essay opens in a native dialog. Four real heading sections provide linking, scrolling, and accessible navigation.
 
 ## Project files

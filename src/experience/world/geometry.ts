@@ -16,6 +16,29 @@ export function tube(points: Point[], radius: number, segments = 16) {
   return new TubeGeometry(new CatmullRomCurve3(points.map((point) => new Vector3(...point))), segments, radius, 5, false)
 }
 
+export function taperedTube(points: Point[], base: number, tip: number, segments: number) {
+  const path = new CatmullRomCurve3(points.map((point) => new Vector3(...point)))
+  const sides = 6
+  const geometry = new TubeGeometry(path, segments, 1, sides, false)
+  const positions = geometry.attributes.position
+  const centers = new Float32Array(positions.count * 3)
+  for (let ring = 0; ring <= segments; ring++) {
+    const t = ring / segments
+    const center = path.getPointAt(t)
+    const radius = base + (tip - base) * t
+    for (let side = 0; side <= sides; side++) {
+      const vertex = ring * (sides + 1) + side
+      positions.setXYZ(vertex,
+        center.x + (positions.getX(vertex) - center.x) * radius,
+        center.y + (positions.getY(vertex) - center.y) * radius,
+        center.z + (positions.getZ(vertex) - center.z) * radius,
+      )
+      center.toArray(centers, vertex * 3)
+    }
+  }
+  return { geometry, centers }
+}
+
 export function cylinderBetween(start: Point, end: Point, radius: number, tipRadius: number) {
   const from = new Vector3(...start)
   const to = new Vector3(...end)

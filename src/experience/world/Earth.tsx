@@ -1,5 +1,4 @@
 import { useLayoutEffect, useMemo, useRef, useEffect } from 'react'
-import type { RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, Object3D, PlaneGeometry } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -114,9 +113,9 @@ export function EarthLight({ green }: { green: boolean }) {
   return (
     <>
       <Sky green={green} />
-      <fogExp2 attach="fog" args={[green ? '#a69564' : '#886045', green ? .022 : .032]} />
-      <hemisphereLight args={[green ? '#e9e5bd' : '#ecc495', green ? '#4a482b' : '#462b1e', green ? 1.7 : 1.45]} />
-      <directionalLight position={[5, 7, -8]} color="#ffd291" intensity={green ? 3.1 : 3.7} />
+      <fogExp2 attach="fog" args={[green ? '#c6ac7e' : '#886045', green ? .025 : .032]} />
+      <hemisphereLight args={[green ? '#f2e7ce' : '#ecc495', green ? '#636344' : '#462b1e', green ? 2.05 : 1.45]} />
+      <directionalLight position={[5, 7, -8]} color="#ffd291" intensity={green ? 3.55 : 3.7} />
       <directionalLight position={[-4, 5, 7]} color={green ? '#c4d9cf' : '#d4bc93'} intensity={1.4} />
     </>
   )
@@ -209,7 +208,7 @@ function crownLeaf() {
   return geometry
 }
 
-function Tree({ canopy }: { canopy: RefObject<Group | null> }) {
+function Tree({ canopy }: { canopy: { value: number } }) {
   const leaves = useRef<InstancedMesh>(null)
   const { branches, crown, bark, leaf } = useMemo(() => {
     const pick = randomFrom(2101)
@@ -220,18 +219,20 @@ function Tree({ canopy }: { canopy: RefObject<Group | null> }) {
     parts.push(cylinderBetween(roots, [.04, 1.2, .08], .31, .20))
     parts.push(cylinderBetween([.04, 1.2, .08], crotch, .20, .116))
     parts.push(cylinderBetween(crotch, [.10, 4.15, -.24], .12, .026))
-    for (let arm = 0; arm < 10; arm++) {
+    for (let arm = 0; arm < 12; arm++) {
       const azimuth = arm * 2.399
-      const reach = 1.16 + pick() * 1.59
-      const start: Point = arm < 4 ? [.13, 1.64 + pick() * .61, .04] : [...crotch]
-      const fork: Point = [Math.cos(azimuth) * reach * .62, start[1] + .81 + pick() * .43, Math.sin(azimuth) * reach * .62]
+      const upper = arm >= 8
+      const reach = upper ? .68 + pick() * .86 : 1.3 + pick() * 1.58
+      const start: Point = upper ? [.20, 3.06 + pick() * .68, -.16]
+        : arm < 4 ? [.13, 1.59 + pick() * .66, .04] : [...crotch]
+      const fork: Point = [Math.cos(azimuth) * reach * .62, start[1] + .68 + pick() * .49, Math.sin(azimuth) * reach * .62]
       const tip: Point = [Math.cos(azimuth + .18) * reach, fork[1] + .65 + pick() * .84, Math.sin(azimuth + .18) * reach]
       parts.push(cylinderBetween(start, fork, .078 + pick() * .048, .055))
       parts.push(cylinderBetween(fork, tip, .053, .018))
       for (let stem = 0; stem < 4; stem++) {
         const end: Point = [tip[0] + (pick() - .5) * 1.96, tip[1] + pick() * .85, tip[2] + (pick() - .5) * 1.76]
         parts.push(cylinderBetween(fork, end, .027, .007))
-        for (let leaf = 0; leaf < 54; leaf++) {
+        for (let leaf = 0; leaf < 46; leaf++) {
           const spread = 0.5 + pick() * .65
           const point: Point = [end[0] + (pick() - .5) * spread * 1.6, end[1] + (pick() - .5) * spread, end[2] + (pick() - .5) * spread * 1.7]
           const size = .127 + pick() * .265
@@ -256,11 +257,14 @@ function Tree({ canopy }: { canopy: RefObject<Group | null> }) {
   return (
     <>
       <mesh geometry={branches} material={bark} />
-      <group ref={canopy} visible={false}>
-        <instancedMesh ref={leaves} args={[leaf, undefined, crown.length]}>
-          <meshStandardMaterial side={DoubleSide} roughness={.88} />
-        </instancedMesh>
-      </group>
+      <instancedMesh ref={leaves} args={[leaf, undefined, crown.length]}>
+        <meshStandardMaterial side={DoubleSide} roughness={.88} onBeforeCompile={(shader) => {
+          shader.uniforms.crownSpread = canopy
+          shader.vertexShader = `uniform float crownSpread;\n` + shader.vertexShader.replace(
+            '#include <begin_vertex>', 'vec3 transformed = position * crownSpread;',
+          )
+        }} />
+      </instancedMesh>
     </>
   )
 }
@@ -268,27 +272,24 @@ function Tree({ canopy }: { canopy: RefObject<Group | null> }) {
 export function Fields({ playback }: { playback: Playback }) {
   const growth = useRef<Group>(null)
   const seed = useRef<Group>(null)
-  const canopy = useRef<Group>(null)
+  const canopy = useRef({ value: 0 }).current
   const last = useRef(-1)
 
   useFrame(() => {
     const tree = growth.current
     const plant = seed.current
-    const crown = canopy.current
     const t = travel(playback, 1)
-    if (!tree || !plant || !crown || t === last.current) return
+    if (!tree || !plant || t === last.current) return
     last.current = t
     const size = ramp(.08, .87, t)
-    const leafSpread = ramp(.26, .93, t)
+    const leafSpread = ramp(.09, .86, t)
     const seedSize = 1 - ramp(.23, .47, size)
     tree.scale.set(size, size * 1.14, size)
+    tree.position.set(.14 + size * .18, .015, -.5 - size * .48)
     tree.visible = size > .002
     plant.scale.setScalar(seedSize)
     plant.visible = seedSize > .002
-    // Spread the crown from its branch junction while the camera pulls back.
-    crown.scale.setScalar(leafSpread)
-    crown.position.y = (1 - leafSpread) * 3.2
-    crown.visible = leafSpread > .002
+    canopy.value = leafSpread
   })
 
   return (
