@@ -1,8 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useEffect } from 'react'
+import type { RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, Object3D, PlaneGeometry } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { travel } from './travel'
+import { ramp, travel } from './travel'
 import type { Playback } from './travel'
 import { Dust, Sky } from './Atmosphere'
 import { Boot, Seedling } from './Specimen'
@@ -144,16 +145,16 @@ function ContactShadow({ wide = false }: { wide?: boolean }) {
   )
 }
 
-export function Ruins({ motion }: { motion: boolean }) {
+export function Ruins({ playback }: { playback: Playback }) {
   return (
     <>
       <EarthLight green={false} />
       <Terrain green={false} />
       <Rubble />
-      <Dust motion={motion} />
+      <Dust playback={playback} />
       <ContactShadow />
       <Boot />
-      <Seedling motion={motion} />
+      <Seedling />
     </>
   )
 }
@@ -208,7 +209,7 @@ function crownLeaf() {
   return geometry
 }
 
-function Tree() {
+function Tree({ canopy }: { canopy: RefObject<Group | null> }) {
   const leaves = useRef<InstancedMesh>(null)
   const { branches, crown, bark, leaf } = useMemo(() => {
     const pick = randomFrom(2101)
@@ -255,9 +256,11 @@ function Tree() {
   return (
     <>
       <mesh geometry={branches} material={bark} />
-      <instancedMesh ref={leaves} args={[leaf, undefined, crown.length]}>
-        <meshStandardMaterial side={DoubleSide} roughness={.88} />
-      </instancedMesh>
+      <group ref={canopy} visible={false}>
+        <instancedMesh ref={leaves} args={[leaf, undefined, crown.length]}>
+          <meshStandardMaterial side={DoubleSide} roughness={.88} />
+        </instancedMesh>
+      </group>
     </>
   )
 }
@@ -265,17 +268,27 @@ function Tree() {
 export function Fields({ playback }: { playback: Playback }) {
   const growth = useRef<Group>(null)
   const seed = useRef<Group>(null)
+  const canopy = useRef<Group>(null)
+  const last = useRef(-1)
 
-  useFrame((state) => {
+  useFrame(() => {
     const tree = growth.current
     const plant = seed.current
-    if (!tree || !plant) return
-    const size = Math.min(1, Math.max(0, (travel(playback, 1) - .04) * 1.38))
+    const crown = canopy.current
+    const t = travel(playback, 1)
+    if (!tree || !plant || !crown || t === last.current) return
+    last.current = t
+    const size = ramp(.08, .87, t)
+    const leafSpread = ramp(.26, .93, t)
+    const seedSize = 1 - ramp(.23, .47, size)
     tree.scale.set(size, size * 1.14, size)
-    tree.visible = size > .015
-    plant.scale.setScalar(Math.max(.0001, 1 - size * 2.34))
-    plant.visible = size < .43
-    tree.rotation.z = playback.motion ? Math.sin(state.clock.elapsedTime * .75) * .007 : 0
+    tree.visible = size > .002
+    plant.scale.setScalar(seedSize)
+    plant.visible = seedSize > .002
+    // Spread the crown from its branch junction while the camera pulls back.
+    crown.scale.setScalar(leafSpread)
+    crown.position.y = (1 - leafSpread) * 3.2
+    crown.visible = leafSpread > .002
   })
 
   return (
@@ -285,8 +298,8 @@ export function Fields({ playback }: { playback: Playback }) {
       <Grass />
       <ContactShadow wide />
       <Boot />
-      <group ref={seed}><Seedling motion={playback.motion} /></group>
-      <group ref={growth} position={[.14, .015, -.5]} visible={false}><Tree /></group>
+      <group ref={seed} position={[.14, .77, -.5]}><Seedling base={[0, 0, 0]} /></group>
+      <group ref={growth} position={[.14, .015, -.5]} visible={false}><Tree canopy={canopy} /></group>
     </>
   )
 }

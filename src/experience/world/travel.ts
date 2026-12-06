@@ -1,13 +1,42 @@
-import gsap from 'gsap'
 import type { RefObject } from 'react'
 
-const ease = gsap.parseEase('sine.inOut')
+export type ShotPosition = { index: number; progress: number; cover: number }
+export type ExperimentValue = { value: number; fromPointer: boolean }
 
 export type Playback = {
-  scrollProgress: RefObject<number>
+  position: RefObject<ShotPosition>
+  index: number
   motion: boolean
 }
 
-export function travel({ scrollProgress, motion }: Playback, still: number) {
-  return motion ? ease(gsap.utils.clamp(0, 1, scrollProgress.current)) : still
+export function clampUnit(value: number) {
+  return Math.max(0, Math.min(1, value))
+}
+
+export function ramp(start: number, end: number, value: number) {
+  const t = clampUnit((value - start) / (end - start))
+  return t * t * (3 - 2 * t)
+}
+
+export function sampleJourney(y: number, viewHeight: number, sections: { top: number; height: number }[]): ShotPosition {
+  const sightline = y + viewHeight * .24
+  let current = 0
+  for (let i = 1; i < sections.length && sections[i].top <= sightline; i++) current = i
+  const { top, height } = sections[current]
+  const next = sections[current + 1]
+  const distanceIn = sightline - top
+  const distanceOut = next ? next.top - sightline : Infinity
+  // Complete the last shot while the canvas is still pinned so the tree has time to read.
+  const travelDistance = next ? height : Math.max(height * .32, height - viewHeight)
+  const incoming = current === 0 ? 0 : 1 - ramp(.018, .145, distanceIn / viewHeight)
+  const outgoing = 1 - ramp(.018, .11, distanceOut / viewHeight)
+  return { index: current, progress: clampUnit(distanceIn / travelDistance), cover: Math.max(incoming, outgoing) }
+}
+
+export function travel({ index, position, motion }: Playback, still: number) {
+  if (!motion) return still
+  const current = position.current
+  // A scroll update can arrive before React replaces the outgoing scene.
+  if (current.index !== index) return current.index > index ? 1 : 0
+  return current.progress
 }

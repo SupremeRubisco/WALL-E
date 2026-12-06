@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, ShaderMaterial } from 'three'
 import { randomFrom } from './geometry'
+import { travel } from './travel'
+import type { Playback } from './travel'
 
 const worldVertex = `
   varying vec3 vRay;
@@ -80,7 +82,7 @@ const dustFragment = `
   }
 `
 
-export function Dust({ motion }: { motion: boolean }) {
+export function Dust({ playback }: { playback: Playback }) {
   const shader = useRef<ShaderMaterial>(null)
   const geometry = useMemo(() => {
     const random = randomFrom(12)
@@ -102,10 +104,8 @@ export function Dust({ motion }: { motion: boolean }) {
     color: { value: new Color('#ffbd83') },
   }), [])
 
-  useFrame((_, delta) => {
-    if (!shader.current || !motion) return
-    const values = shader.current.uniforms
-    values.time.value += Math.min(delta, 0.05)
+  useFrame(() => {
+    if (shader.current) shader.current.uniforms.time.value = travel(playback, 0) * 4.6
   })
 
   return (

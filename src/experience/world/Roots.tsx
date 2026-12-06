@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react'
+import type { RefObject } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, ShaderMaterial } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, MathUtils, PointLight } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Seedling } from './Specimen'
 import { cylinderBetween, randomFrom } from './geometry'
 import type { Point } from './geometry'
+import type { ExperimentValue } from './travel'
 
 const sectionVertex = `
   varying vec2 section;
@@ -32,7 +34,7 @@ const soilFragment = `
     float x = section.x;
     float y = section.y;
     float rough = noise(section * 4.5);
-    float depth = y + .13 * sin(x * .83) + .045 * sin(x * 9.) + .14 * rough;
+    float depth = y - .27 + .13 * sin(x * .83) + .045 * sin(x * 9.) + .14 * rough;
     float strata = .55 + .23 * sin(depth * 7.) + .14 * sin(depth * 22. + x * .32);
     float surface = smoothstep(-.17, .03, depth);
     float wet = exp(-abs(x * .42) - abs(y + 1.7) * .72) * moisture;
@@ -52,6 +54,7 @@ const waterVertex = `
   attribute float phase;
   uniform float clock;
   uniform float moisture;
+  uniform float pulse;
   varying float strength;
   void main() {
     float age = fract(phase + clock * (.15 + phase * .12));
@@ -59,7 +62,7 @@ const waterVertex = `
     p.y -= age * (1.8 + phase * 2.3);
     p.x += sin(age * 6. + phase * 10.) * .22;
     vec4 point = modelViewMatrix * vec4(p, 1.);
-    strength = smoothstep(phase, phase + .24, moisture) * sin(age * 3.14);
+    strength = pulse * smoothstep(phase, phase + .24, moisture) * sin(age * 3.14);
     gl_PointSize = clamp(19. / -point.z, 2., 5.);
     gl_Position = projectionMatrix * point;
   }
@@ -77,17 +80,20 @@ function makeRoots() {
   const random = randomFrom(315)
   const segments: BufferGeometry[] = []
   const diameter = [.055, .026, .013, .006]
+  const growthWindow = [[-.25, .15], [.10, .50], [.37, .75], [.64, 1.0]]
   const colors = ['#e0bd82', '#d5a76f', '#b58360', '#9d6f51'].map((value) => new Color(value))
-  let groups: { start: Point; angle: number; length: number }[] = [
-    { start: [0, .039, 0], angle: -.25, length: 1.35 },
-    { start: [0, .039, 0], angle: 1.02, length: .71 },
-    { start: [0, .039, 0], angle: -.98, length: 1.12 },
+  let groups: { start: Point; angle: number; length: number; born: number }[] = [
+    { start: [0, .039, 0], angle: -.25, length: 1.35, born: -.25 },
+    { start: [0, .039, 0], angle: 1.02, length: .71, born: -.25 },
+    { start: [0, .039, 0], angle: -.98, length: 1.12, born: -.25 },
   ]
 
   for (let layer = 0; layer < diameter.length; layer++) {
     const forks: typeof groups = []
-    for (const { start, angle, length } of groups) {
+    const [windowStart, windowEnd] = growthWindow[layer]
+    for (const { start, angle, length, born } of groups) {
       let last = start
+      let growsFrom = Math.max(windowStart, born)
       for (let segment = 1; segment <= 5; segment++) {
         const step = segment / 5
         const bend = Math.sin(step * 4.4) * (random() - .4) * .24
@@ -98,15 +104,25 @@ function makeRoots() {
         ]
         const base = diameter[layer] * (1 - (step - .2) * .44)
         const tube = cylinderBetween(last, end, base, base * .90)
-        const color = colors[layer]
-        const channels = new Float32Array(tube.attributes.position.count * 3)
-        for (let i = 0; i < channels.length; i += 3) color.toArray(channels, i)
+        const growsUntil = MathUtils.lerp(Math.max(windowStart, born), windowEnd, step)
+        const count = tube.attributes.position.count
+        const channels = new Float32Array(count * 3)
+        const origins = new Float32Array(count * 3)
+        const intervals = new Float32Array(count * 2)
+        for (let i = 0; i < count; i++) {
+          colors[layer].toArray(channels, i * 3)
+          origins.set(last, i * 3)
+          intervals.set([growsFrom, growsUntil], i * 2)
+        }
         tube.setAttribute('color', new BufferAttribute(channels, 3))
+        tube.setAttribute('rootOrigin', new BufferAttribute(origins, 3))
+        tube.setAttribute('rootInterval', new BufferAttribute(intervals, 2))
         segments.push(tube)
         last = end
+        growsFrom = growsUntil
         if (segment === 3 || segment === 5) {
           const turn = segment === 3 ? angle + (.37 + random() * .29) * (random() < .5 ? -1 : 1) : angle * .69 + (random() - .5) * .49
-          forks.push({ start: end, angle: turn, length: length * (.55 + random() * .31) })
+          forks.push({ start: end, angle: turn, length: length * (.55 + random() * .31), born: growsUntil })
         }
       }
     }
@@ -118,8 +134,9 @@ function makeRoots() {
   return geometry
 }
 
-function Water({ water, motion }: { water: number; motion: boolean }) {
-  const shader = useRef<ShaderMaterial>(null)
+type WaterUniforms = Record<'moisture' | 'clock' | 'pulse', { value: number }>
+
+function Water({ uniforms }: { uniforms: WaterUniforms }) {
   const geometry = useMemo(() => {
     const random = randomFrom(173)
     const positions = []
@@ -133,28 +150,46 @@ function Water({ water, motion }: { water: number; motion: boolean }) {
     geometry.setAttribute('phase', new BufferAttribute(new Float32Array(phases), 1))
     return geometry
   }, [])
-  const uniforms = useMemo(() => ({ moisture: { value: water }, clock: { value: 0 } }), [water])
-  useFrame((state) => {
-    if (shader.current && motion) shader.current.uniforms.clock.value = state.clock.elapsedTime
-  })
   useEffect(() => () => geometry.dispose(), [geometry])
   return (
     <points geometry={geometry} frustumCulled={false}>
-      <shaderMaterial ref={shader} uniforms={uniforms} vertexShader={waterVertex} fragmentShader={waterFragment} transparent depthWrite={false} blending={AdditiveBlending} />
+      <shaderMaterial uniforms={uniforms} vertexShader={waterVertex} fragmentShader={waterFragment} transparent depthWrite={false} blending={AdditiveBlending} />
     </points>
   )
 }
 
-export function Roots({ water, motion }: { water: number; motion: boolean }) {
+export function Roots({ water, motion, active }: { water: RefObject<ExperimentValue>; motion: boolean; active: boolean }) {
   const geometry = useMemo(makeRoots, [])
-  const bottom = useMemo(() => ({ moisture: { value: water } }), [water])
+  const uniforms = useRef({
+    moisture: { value: water.current.value }, clock: { value: 0 }, pulse: { value: 0 },
+  }).current
+  const growth = useRef({ value: water.current.value }).current
+  const mist = useRef(0)
+  const light = useRef<PointLight>(null)
+  const soil = useMemo(() => ({ moisture: uniforms.moisture }), [uniforms])
 
-  useEffect(() => {
-    const total = geometry.index?.count ?? 0
-    const step = Math.floor(total * (.21 + water * .79) / 3) * 3
-    geometry.setDrawRange(0, step)
-  }, [geometry, water])
+  useFrame(({ invalidate }, delta) => {
+    const { value, fromPointer } = water.current
+    const respond = motion && active && fromPointer
+    const dt = Math.min(delta, .04)
+    if (respond && value > uniforms.moisture.value) mist.current = .95
+    uniforms.moisture.value = value
+    if (light.current) light.current.intensity = value * 6
 
+    if (respond && Math.abs(growth.value - value) > .003) {
+      growth.value = MathUtils.damp(growth.value, value, 19, dt)
+      invalidate()
+    } else {
+      growth.value = value
+    }
+
+    mist.current = respond ? Math.max(0, mist.current - dt) : 0
+    uniforms.pulse.value = Math.min(1, mist.current / .38)
+    if (mist.current > 0) {
+      uniforms.clock.value += dt * 2
+      invalidate()
+    }
+  })
   useEffect(() => () => geometry.dispose(), [geometry])
 
   return (
@@ -162,19 +197,29 @@ export function Roots({ water, motion }: { water: number; motion: boolean }) {
       <color attach="background" args={['#221a13']} />
       <hemisphereLight args={['#f3ddab', '#5c4b36', 2.7]} />
       <directionalLight position={[-1, 3, 4]} color="#f8d6a8" intensity={2.4} />
-      <pointLight position={[1.3, -2.3, 1.56]} color="#98b6b0" intensity={water * 6} />
+      <pointLight ref={light} position={[1.3, -2.3, 1.56]} color="#98b6b0" intensity={uniforms.moisture.value * 6} />
       <mesh position={[0, 0, -1.15]}>
         <planeGeometry args={[36, 26]} />
-        <shaderMaterial uniforms={bottom} vertexShader={sectionVertex} fragmentShader={soilFragment} />
+        <shaderMaterial uniforms={soil} vertexShader={sectionVertex} fragmentShader={soilFragment} />
       </mesh>
       <mesh geometry={geometry}>
-        <meshStandardMaterial vertexColors roughness={.76} />
+        <meshStandardMaterial vertexColors roughness={.76} onBeforeCompile={(shader) => {
+          shader.uniforms.rootGrowth = growth
+          shader.vertexShader = `
+            attribute vec3 rootOrigin;
+            attribute vec2 rootInterval;
+            uniform float rootGrowth;
+          ` + shader.vertexShader.replace('#include <begin_vertex>', `
+            float tip = smoothstep(rootInterval.x, rootInterval.y, rootGrowth);
+            vec3 transformed = mix(rootOrigin, position, tip);
+          `)
+        }} />
       </mesh>
       <mesh position={[0, -.024, -.1]} scale={[.67, .105, .31]}>
         <dodecahedronGeometry args={[1, 1]} /><meshStandardMaterial color="#55422e" roughness={1} />
       </mesh>
-      <Seedling motion={motion} base={[0, .02, 0]} scale={.88} />
-      <Water water={water} motion={motion} />
+      <Seedling base={[0, .02, 0]} scale={.88} />
+      <Water uniforms={uniforms} />
     </>
   )
 }

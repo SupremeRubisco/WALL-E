@@ -1,8 +1,9 @@
-import { Component, Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties, ReactNode, RefObject } from 'react'
-import gsap from 'gsap'
+import { Component, Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode, RefObject } from 'react'
 import essay from '../../ESSAY.md?raw'
 import { cover, passages } from './chapters'
+import { clampUnit, sampleJourney } from './world/travel'
+import type { ExperimentValue, ShotPosition } from './world/travel'
 
 const World = lazy(() => import('./world/World'))
 const reducedMotion = '(prefers-reduced-motion: reduce)'
@@ -53,22 +54,37 @@ function EssayDialog({ dialog, onClose }: { dialog: RefObject<HTMLDialogElement 
   )
 }
 
-function Experiment({ label, value, setValue, result, low, high }: {
+const soilResults = ['Only the first roots can reach moisture.', 'Small roots begin to branch.', 'New tips reach deeper into the soil.']
+const shelterResults = ['The plant is enclosed.', 'Light reaches through the opening.', 'The leaves have room to spread.']
+
+function Experiment({ label, value, redraw, results, low, high }: {
   label: string
-  value: number
-  setValue: (next: number) => void
-  result: string
+  value: RefObject<ExperimentValue>
+  redraw: RefObject<(() => void) | null>
+  results: string[]
   low: string
   high: string
 }) {
+  const initial = useRef(Math.round(value.current.value * 100)).current
+  const describe = (level: number) => results[level < 25 ? 0 : level < 65 ? 1 : 2]
+  const [result, setResult] = useState(() => describe(initial))
+
   return (
     <div className="experiment">
       <label>
         <span className="experiment__heading">{label}</span>
-        <input type="range" min="0" max="100" value={Math.round(value * 100)}
-          style={{ '--level': `${value * 100}%` } as CSSProperties}
-          aria-valuetext={`${Math.round(value * 100)}%, ${result}`}
-          onChange={(event) => setValue(event.currentTarget.valueAsNumber / 100)} />
+        <input type="range" min="0" max="100" defaultValue={initial}
+          style={{ '--level': `${initial}%` } as CSSProperties}
+          aria-valuetext={`${initial}%, ${describe(initial)}`}
+          onChange={({ currentTarget: input }) => {
+            const level = input.valueAsNumber
+            const description = describe(level)
+            value.current = { value: level / 100, fromPointer: input.matches(':active') }
+            input.style.setProperty('--level', `${level}%`)
+            input.setAttribute('aria-valuetext', `${level}%, ${description}`)
+            if (description !== result) setResult(description)
+            redraw.current?.()
+          }} />
       </label>
       <div className="experiment__limits" aria-hidden="true"><span>{low}</span><span>{high}</span></div>
       <p className="experiment__result">{result}</p>
@@ -85,17 +101,44 @@ export function Experience() {
   const [worldReady, setWorldReady] = useState(false)
   const [worldFailed, setWorldFailed] = useState(false)
   const [reading, setReading] = useState(false)
-  const [water, setWater] = useState(0.28)
-  const [aperture, setAperture] = useState(0.15)
   const motion = motionOverride ?? systemMotion
+  const motionEnabled = useRef(motion)
   const hero = useRef<HTMLElement>(null)
   const journey = useRef<HTMLDivElement>(null)
-  const scrollProgress = useRef(0)
+  const visual = useRef<HTMLDivElement>(null)
+  const veil = useRef<HTMLDivElement>(null)
+  const gauge = useRef<HTMLElement>(null)
+  const water = useRef<ExperimentValue>({ value: .28, fromPointer: false })
+  const aperture = useRef<ExperimentValue>({ value: .15, fromPointer: false })
+  const position = useRef<ShotPosition>({ index: 0, progress: 0, cover: 0 })
+  const painted = useRef<number | null>(null)
+  const veilOpacity = useRef(0)
   const refreshWorld = useRef<(() => void) | null>(null)
   const essayDialog = useRef<HTMLDialogElement>(null)
   const passage = passages[index]
-  const rootResult = water < .25 ? 'Only the first roots can reach moisture.' : water < .65 ? 'Small roots begin to branch.' : 'New tips reach deeper into the soil.'
-  const shelterResult = aperture < .25 ? 'The plant is enclosed.' : aperture < .65 ? 'Light reaches through the opening.' : 'The leaves have room to spread.'
+
+  const paintPicture = useCallback(() => {
+    const shot = position.current
+    const visible = painted.current ?? shot.index
+    const id = passages[visible].id
+    if (visual.current && visual.current.dataset.passage !== id) visual.current.dataset.passage = id
+    // Keep the cut covered until the incoming scene and its camera are drawn together.
+    const opacity = visible === shot.index ? shot.cover : Math.max(shot.cover, veilOpacity.current)
+    if (veil.current && opacity !== veilOpacity.current) veil.current.style.opacity = String(opacity)
+    veilOpacity.current = opacity
+  }, [])
+
+  const presentWorld = useCallback((next: number | null) => {
+    const wasReady = painted.current !== null
+    painted.current = next
+    paintPicture()
+    if (wasReady !== (next !== null)) setWorldReady(next !== null)
+  }, [paintPicture])
+
+  const failWorld = useCallback(() => {
+    presentWorld(null)
+    setWorldFailed(true)
+  }, [presentWorld])
 
   useEffect(() => {
     const media = window.matchMedia(reducedMotion)
@@ -110,13 +153,15 @@ export function Experience() {
       document.getElementById(fragment)?.scrollIntoView()
     }
     if (!motion || window.scrollY > 120 || fragment) return
-    const context = gsap.context(() => {
-      gsap.from('[data-intro]', { opacity: 0, y: 14, duration: .65, delay: .12, stagger: .08, ease: 'power2.out' })
-    }, hero)
-    return () => context.revert()
-    // The title enters once. Motion changes are handled by the scroll scene separately.
+    hero.current?.setAttribute('data-intro-ready', '')
+    // The opening treatment plays once, during a visit that starts at the cover.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useLayoutEffect(() => {
+    motionEnabled.current = motion
+    if (!motion) hero.current?.removeAttribute('data-intro-ready')
+  }, [motion])
 
   useEffect(() => {
     const host = journey.current!
@@ -134,25 +179,25 @@ export function Experience() {
     let hostTop = 0
     let hostHeight = 0
     let viewHeight = 0
+    let lastVisible = false
+    let lastProgress = -1
 
     function update() {
       frame = 0
       const y = window.scrollY
-      let active = 0
-      for (let i = 1; i < offsets.length; i++) {
-        if (y + viewHeight * .24 >= offsets[i].top) active = i
-      }
-      const { top, height } = offsets[active]
-      const local = Math.max(0, Math.min(1, (y - top + viewHeight * .24) / height))
-      const animationEnd = active === sections.length - 1 ? Math.max(.35, 1 - .76 * viewHeight / height) : 1
-      scrollProgress.current = Math.min(1, local / animationEnd)
-      const fadeAtStart = active > 0 ? 1 - Math.min(1, local / .075) : 0
-      const fadeAtEnd = active < sections.length - 1 ? Math.max(0, (local - .94) / .06) : 0
-      host.style.setProperty('--cut', String(.84 * Math.max(fadeAtStart, fadeAtEnd)))
-      host.style.setProperty('--journey-progress', String(Math.max(0, Math.min(1, (y - hostTop) / Math.max(1, hostHeight - viewHeight)))))
-      setIndex(active)
-      setInJourney(y + viewHeight > hostTop && y < hostTop + hostHeight)
-      refreshWorld.current?.()
+      const previous = position.current
+      const next = sampleJourney(y, viewHeight, offsets)
+      position.current = next
+      paintPicture()
+
+      const progress = clampUnit((y - hostTop) / Math.max(1, hostHeight - viewHeight))
+      if (gauge.current && progress !== lastProgress) gauge.current.style.transform = `scaleX(${progress})`
+      lastProgress = progress
+      const visible = y + viewHeight > hostTop && y < hostTop + hostHeight
+      if (visible !== lastVisible) setInJourney(visible)
+      lastVisible = visible
+      if (next.index !== previous.index) setIndex(next.index)
+      else if (visible && motionEnabled.current && next.progress !== previous.progress) refreshWorld.current?.()
     }
 
     function measure() {
@@ -184,11 +229,12 @@ export function Experience() {
       size.disconnect()
       listener.disconnect()
     }
-  }, [])
+  }, [paintPicture])
 
-  function openEssay() {
+  function openEssay(event: MouseEvent<HTMLButtonElement>) {
     const dialog = essayDialog.current
     if (dialog && !dialog.open) {
+      dialog.toggleAttribute('data-pointer-open', event.detail > 0)
       dialog.showModal()
       setReading(true)
       const article = dialog.querySelector('article')
@@ -215,37 +261,37 @@ export function Experience() {
           <img src={cover} alt="" className="hero__photo" fetchPriority="high" draggable={false} />
           <div className="hero__shade" aria-hidden="true" />
           <div className="hero__content">
-            <p className="label hero__label" data-intro><span /> An interactive essay on WALL·E</p>
-            <h1 id="essay-name" data-intro>More than<br /><em>survival.</em></h1>
-            <p className="hero__summary" data-intro>In a world built to keep people alive, a plant shows them what it means to grow.</p>
+            <p className="label hero__label"><span /> An interactive essay on WALL·E</p>
+            <h1 id="essay-name">More than<br /><em>survival.</em></h1>
+            <p className="hero__summary">In a world built to keep people alive, a plant shows them what it means to grow.</p>
           </div>
-          <a className="scroll-link" href="#surface" data-intro>
+          <a className="scroll-link" href="#surface">
             <span className="scroll-link__icon"><Arrow direction="down" /></span>
             <span>Scroll to explore</span>
           </a>
         </section>
 
         <div className="journey" ref={journey} data-passage={passage.id}>
-          <div className="journey__visual" aria-hidden="true">
+          <div className="journey__visual" ref={visual} aria-hidden="true">
             <div className="journey__stills">
               {passages.map(({ id, still }) => (
-                <img src={still} alt="" key={id} loading="lazy" data-active={id === passage.id} draggable={false} />
+                <img src={still} alt="" key={id} loading="lazy" data-still={id} draggable={false} />
               ))}
             </div>
             {loadWorld && !worldFailed && (
-              <WorldBoundary onFailure={() => setWorldFailed(true)}>
+              <WorldBoundary onFailure={failWorld}>
                 <Suspense fallback={null}>
                   <div className="journey__world" data-ready={worldReady}>
-                    <World passage={passage.id} scrollProgress={scrollProgress} redraw={refreshWorld} motion={motion}
-                      active={inJourney && !reading} water={water} aperture={aperture} onReady={setWorldReady} />
+                    <World passage={passage.id} index={index} position={position} redraw={refreshWorld} motion={motion}
+                      active={inJourney && !reading} water={water} aperture={aperture} onPresent={presentWorld} />
                   </div>
                 </Suspense>
               </WorldBoundary>
             )}
             <div className="journey__shade" />
-            <div className="journey__veil" />
+            <div className="journey__veil" ref={veil} />
             <div className="journey__gauge">
-              <span className="journey__track"><i /></span>
+              <span className="journey__track"><i ref={gauge} /></span>
             </div>
           </div>
 
@@ -256,8 +302,8 @@ export function Experience() {
                   <p className="label passage__label">{label}</p>
                   <h2 id={`title-${id}`}>{title}</h2>
                   <p className="passage__text">{text}</p>
-                  {id === 'roots' && <Experiment label="Water in the soil" value={water} setValue={setWater} result={rootResult} low="Dry" high="Moist" />}
-                  {id === 'shelter' && <Experiment label="Shelter opening" value={aperture} setValue={setAperture} result={shelterResult} low="Closed" high="Open" />}
+                  {id === 'roots' && <Experiment label="Water in the soil" value={water} redraw={refreshWorld} results={soilResults} low="Dry" high="Moist" />}
+                  {id === 'shelter' && <Experiment label="Shelter opening" value={aperture} redraw={refreshWorld} results={shelterResults} low="Closed" high="Open" />}
                 </div>
               </section>
             ))}

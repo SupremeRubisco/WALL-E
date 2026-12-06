@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { BufferAttribute, BufferGeometry, DoubleSide, Group } from 'three'
+import { useEffect, useMemo } from 'react'
+import { BufferAttribute, BufferGeometry, DoubleSide } from 'three'
 import { leafGeometry, tube, weathered } from './geometry'
 import type { Point } from './geometry'
 
@@ -112,8 +111,7 @@ export function Boot() {
   )
 }
 
-export function Seedling({ motion, scale = 1, base = [0.14, 0.77, -0.50] }: { motion: boolean; scale?: number; base?: Point }) {
-  const stem = useRef<Group>(null)
+export function Seedling({ scale = 1, base = [0.14, 0.77, -0.50] }: { scale?: number; base?: Point }) {
   const plant = useMemo(() => ({
     stem: tube([[0, 0, 0], [.025, .25, 0], [-.035, .49, .035], [.035, .8, .02], [.055, .96, -.014]], .018),
     leaf: leafGeometry(),
@@ -122,15 +120,8 @@ export function Seedling({ motion, scale = 1, base = [0.14, 0.77, -0.50] }: { mo
     plant.stem.dispose()
     plant.leaf.dispose()
   }, [plant])
-  useFrame((state) => {
-    if (!stem.current) return
-    const wind = motion ? Math.sin(state.clock.elapsedTime * 1.22) * 0.075 : 0
-    stem.current.rotation.z = wind
-    stem.current.rotation.x = wind * 0.5
-  })
-
   return (
-    <group ref={stem} position={base} scale={scale}>
+    <group position={base} scale={scale}>
       <mesh geometry={plant.stem}><meshStandardMaterial color="#9ca34b" roughness={.66} /></mesh>
       <mesh geometry={plant.leaf} position={[.015, .81, -.015]} rotation={[.62, -.24, .58]} scale={[.75, 1, .73]}>
         <meshStandardMaterial vertexColors side={DoubleSide} roughness={.65} emissive="#466815" emissiveIntensity={.26} />

@@ -1,17 +1,22 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import type { RefObject } from 'react'
 import { RoundedBox } from '@react-three/drei'
-import { AdditiveBlending, DoubleSide } from 'three'
+import { useFrame } from '@react-three/fiber'
+import { AdditiveBlending, Color, DoubleSide, Group, MeshBasicMaterial, MeshPhysicalMaterial, PointLight } from 'three'
 import { Seedling } from './Specimen'
 import { weathered } from './geometry'
+import { ramp } from './travel'
+import type { ExperimentValue } from './travel'
 
-function ShelterHalf({ side, aperture }: { side: -1 | 1; aperture: number }) {
+const ringClosed = new Color('#5e8079')
+const ringOpen = new Color('#e2e59e')
+
+function ShelterHalf({ side, shell, glass }: { side: -1 | 1; shell: RefObject<Group | null>; glass: MeshPhysicalMaterial }) {
   const start = side === -1 ? -Math.PI / 2 : Math.PI / 2
   return (
-    <group position={[side * aperture * 1.48, .6 + aperture * .28, 0]} rotation={[0, 0, side * -aperture * .29]}>
-      <mesh>
+    <group ref={shell} position-y={.6}>
+      <mesh material={glass}>
         <sphereGeometry args={[1.63, 32, 18, start, Math.PI, 0, Math.PI / 2]} />
-        <meshPhysicalMaterial color="#9ccecb" transparent opacity={.115 - aperture * .043} depthWrite={false}
-          metalness={.24} roughness={.27} side={DoubleSide} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, side === -1 ? Math.PI / 2 : -Math.PI / 2]}>
         <torusGeometry args={[1.64, .052, 9, 56, Math.PI]} />
@@ -27,9 +32,40 @@ function ShelterHalf({ side, aperture }: { side: -1 | 1; aperture: number }) {
   )
 }
 
-export function Shelter({ aperture, motion }: { aperture: number; motion: boolean }) {
+export function Shelter({ aperture }: { aperture: RefObject<ExperimentValue> }) {
   const steel = useMemo(() => weathered('#303f40', 14, 1.1, .65), [])
-  useEffect(() => () => steel.dispose(), [steel])
+  const glass = useMemo(() => new MeshPhysicalMaterial({
+    color: '#9ccecb', transparent: true, depthWrite: false, metalness: .24, roughness: .27, side: DoubleSide,
+  }), [])
+  const left = useRef<Group>(null)
+  const right = useRef<Group>(null)
+  const plant = useRef<Group>(null)
+  const light = useRef<PointLight>(null)
+  const ring = useRef<MeshBasicMaterial>(null)
+  const pool = useRef<MeshBasicMaterial>(null)
+  const last = useRef(-1)
+  useEffect(() => () => { steel.dispose(); glass.dispose() }, [steel, glass])
+
+  useFrame(() => {
+    const opening = aperture.current.value
+    if (opening === last.current || !left.current || !right.current || !plant.current || !light.current || !ring.current || !pool.current) return
+    last.current = opening
+    const lift = .6 + .28 * Math.sin(opening * Math.PI / 2)
+    left.current.position.set(-opening * 1.48, lift, 0)
+    right.current.position.set(opening * 1.48, lift, 0)
+    left.current.rotation.z = opening * .29
+    right.current.rotation.z = -opening * .29
+    glass.opacity = .115 - opening * .043
+
+    // Light reaches through the gap before the leaves have room to spread.
+    const daylight = ramp(.035, .88, opening)
+    const spread = ramp(.24, 1, opening)
+    light.current.intensity = daylight * 72
+    ring.current.color.copy(ringClosed).lerp(ringOpen, daylight)
+    pool.current.opacity = daylight * .10
+    plant.current.scale.set(.85 + spread * .36, .85 + spread * .23, .85 + spread * .36)
+  })
+
   return (
     <>
       <color attach="background" args={['#0c1518']} />
@@ -37,7 +73,7 @@ export function Shelter({ aperture, motion }: { aperture: number; motion: boolea
       <hemisphereLight args={['#99cad5', '#242923', 1.74]} />
       <directionalLight position={[3.5, 6, -4]} color="#b3e5ea" intensity={2.6} />
       <directionalLight position={[-5, 4, 3]} color="#84b8b2" intensity={2.12} />
-      <pointLight position={[0, 3.2, 2.4]} color="#f8dd9c" intensity={aperture ** 1.3 * 125} distance={12} />
+      <pointLight ref={light} position={[0, 3.2, 2.4]} color="#f8dd9c" intensity={0} distance={12} />
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -.12, -7]} material={steel}>
         <planeGeometry args={[55, 55]} />
@@ -64,17 +100,17 @@ export function Shelter({ aperture, motion }: { aperture: number; motion: boolea
       <mesh position={[0, .36, 0]} material={steel}><cylinderGeometry args={[1.64, 1.85, .48, 64]} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .61, 0]}>
         <ringGeometry args={[1.45, 1.482, 96]} />
-        <meshBasicMaterial color={aperture > .5 ? '#e2e59e' : '#5e8079'} />
+        <meshBasicMaterial ref={ring} color={ringClosed} />
       </mesh>
       <mesh position={[0, .61, 0]}><cylinderGeometry args={[.51, .61, .19, 26]} />
         <meshStandardMaterial color="#403427" roughness={.86} />
       </mesh>
-      <ShelterHalf side={-1} aperture={aperture} />
-      <ShelterHalf side={1} aperture={aperture} />
-      <Seedling motion={motion} base={[0, .72, 0]} scale={.85 + aperture * .29} />
+      <ShelterHalf side={-1} shell={left} glass={glass} />
+      <ShelterHalf side={1} shell={right} glass={glass} />
+      <group ref={plant} position-y={.72}><Seedling base={[0, 0, 0]} /></group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .613, 0]}>
         <ringGeometry args={[.77, 1.16, 48]} />
-        <meshBasicMaterial color="#e5ca84" transparent opacity={aperture * .10} depthWrite={false} blending={AdditiveBlending} />
+        <meshBasicMaterial ref={pool} color="#e5ca84" transparent opacity={0} depthWrite={false} blending={AdditiveBlending} />
       </mesh>
     </>
   )

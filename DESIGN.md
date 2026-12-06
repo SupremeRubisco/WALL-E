@@ -32,10 +32,10 @@ The palette follows the environments. Amber dust gives way to rust-colored strat
 
 ## Motion and access
 
-- The camera and tree consult the same scroll position. GSAP supplies camera easing and the opening text entrance.
+- The camera, chapter cuts, dust, and tree growth follow the same scroll position and reverse with it. Brief cuts carry readers between environments while the text stays legible.
 - The soil and shelter controls are native range inputs with keyboard support, value descriptions, and plain-language outcomes.
 - The Motion control follows the system’s reduced-motion preference on entry. With motion off, the camera uses a stable composition in each passage and the controls still update the scene.
-- One WebGL canvas loads as the story approaches. Illustrated backgrounds and the complete HTML story are available if WebGL fails. The canvas renders on demand with motion off or outside the story, and bloom loads separately on wider displays with fine pointers.
+- One WebGL canvas loads as the story approaches. Illustrated backgrounds and the complete HTML story are available if WebGL fails. The canvas renders on demand and rests between interactions. Bloom loads separately on wider displays with fine pointers.
 - The original essay opens in a native dialog. Four real heading sections provide linking, scrolling, and accessible navigation.
 
 ## Project files
