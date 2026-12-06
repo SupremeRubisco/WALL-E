@@ -358,6 +358,11 @@ a { color: inherit; text-decoration: none; }
   .journey__shade, [data-passage='roots'] .journey__shade, [data-passage='field'] .journey__shade {
     background: linear-gradient(0deg, #141812 0%, #141812 11%, #141812ed 31%, #14181293 47%, transparent 72%, #14181283 100%);
   }
+  [data-passage='field'] .journey__shade {
+    background: linear-gradient(0deg, #141812 0%, #141812ed 26%, #14181287 51%, transparent 90%),
+      linear-gradient(90deg, #141a11bc 0%, #141a1181 65%, #141a1126 100%);
+  }
+  .passage--field .passage__copy { text-shadow: 0 1px 8px #11160c; }
   .journey__stills img { object-position: 64% center; }
   .passage { min-height: 144svh; padding-top: max(39svh, 240px); padding-bottom: 38svh; }
   .passage--roots, .passage--field { justify-content: start; }
