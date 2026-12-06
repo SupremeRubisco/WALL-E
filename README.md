@@ -1,6 +1,6 @@
 # More Than Survival
 
-An eight-slide visual essay about the plant in Andrew Stanton’s *WALL·E*. The presentation uses Vite, React, TypeScript, and GSAP. Each slide is composed on a 1920 × 1080 stage that scales to fit the display.
+An interactive essay about the plant in Andrew Stanton’s *WALL·E*, and what it takes for a living thing to grow. The site uses Vite, React, TypeScript, GSAP, Three.js, React Three Fiber, Drei, and React Postprocessing.
 
 ## Run locally
 
@@ -11,7 +11,8 @@ npm ci
 npm run dev
 ```
 
-Use the left and right arrow keys to move through the deck. Home and End jump to the first and last slide. On touchscreens, swipe horizontally. Animation follows the device’s reduced motion setting.
+- **`/`** opens the interactive essay. Use the chapter links to move between scenes, activate the button to change each environment, or drag inside a scene to look around. The Motion control follows your system preference by default. Read Essay opens the original text.
+- **`/slide/`** opens the eight-slide visual essay. Use the arrow keys or swipe horizontally. Home and End jump to the first and last slide. The 1920 × 1080 stage scales to fit its viewport and follows your device’s reduced-motion setting.
 
 ## Publish on GitHub Pages
 
@@ -19,8 +20,6 @@ Use the left and right arrow keys to move through the deck. Home and End jump to
 2. Open **Actions → Deploy presentation to GitHub Pages → Run workflow**, choose `main`, and run it.
 3. Open the URL shown in the workflow’s deployment.
 
-The workflow builds and publishes `dist/`. Vite uses relative asset URLs so the project can run under the repository’s Pages path.
+`npm run build` emits `dist/index.html` and `dist/slide/index.html`. Both entries use relative asset URLs and work at a project path such as `/WALL-E/`. Chapter URLs use fragments, so they also work when opened directly on static hosting.
 
-## Edit the deck
-
-Slide copy and image assignments are in `src/slides.tsx`. The layouts, palette, and type are in `src/slides.css`. The WebP illustrations in `src/assets/` were created with built-in ImageGen as original production stills for the essay. They depict a seedling in a boot amid amber scrap towers, a cold starship corridor with a red machine eye, a seedling breaking through cracked concrete, two mechanical grippers reaching toward each other in a dark teal bay, a steel detector lit green around the plant, a tree with the worn boot at its roots, and reclaimed fields and a lone tree at dawn.
+The design notes are in [DESIGN.md](DESIGN.md). The essay text is in [ESSAY.md](ESSAY.md). Slide content and layout are in `src/slides.tsx` and `src/slides.css`. The original stills in `src/assets/` were created for the essay with ImageGen.
