@@ -17,7 +17,7 @@ npm run dev
 ## Publish on GitHub Pages
 
 1. In the GitHub repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Open **Actions → Deploy presentation to GitHub Pages → Run workflow**, choose `main`, and run it.
+2. Push to `main` to start a deployment. To deploy manually, open **Actions → Deploy presentation to GitHub Pages → Run workflow** and choose `main`.
 3. Open the URL shown in the workflow’s deployment.
 
 `npm run build` emits `dist/index.html` and `dist/slide/index.html`. Both entries use relative asset URLs and work at a project path such as `/WALL-E/`. Chapter URLs use fragments, so they also work when opened directly on static hosting.
