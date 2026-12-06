@@ -1,56 +1,43 @@
 import { Component, Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode, RefObject } from 'react'
 import gsap from 'gsap'
 import essay from '../../ESSAY.md?raw'
-import { cover, chapters, readScene } from './chapters'
-import type { ChapterId, SceneId } from './chapters'
+import { cover, passages } from './chapters'
 
 const World = lazy(() => import('./world/World'))
 const reducedMotion = '(prefers-reduced-motion: reduce)'
 const essayBlocks = essay.trim().split(/\r?\n\s*\r?\n/)
 
-function Arrow({ diagonal = false }: { diagonal?: boolean }) {
+function Arrow({ direction = 'right' }: { direction?: 'right' | 'down' | 'up' | 'diagonal' }) {
+  const diagonal = direction === 'diagonal'
   return (
-    <svg className="arrow" viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
-      <path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M3 12h17m-7-7 7 7-7 7'} stroke="currentColor" strokeWidth="1.45" />
+    <svg className={`arrow arrow--${direction}`} viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
+      <path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M3 12h17m-7-7 7 7-7 7'} stroke="currentColor" strokeWidth="1.4" />
     </svg>
   )
 }
 
-function Aperture() {
+function Sprout() {
   return (
-    <svg viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true">
-      <path d="M1 13V1h12m14 0h12v12m0 14v12H27m-14 0H1V27" stroke="currentColor" />
-      <path d="M20 14v12m-6-6h12" stroke="currentColor" />
+    <svg viewBox="0 0 36 36" width="36" height="36" fill="none" aria-hidden="true">
+      <path d="M18 33c0-10 4-17 13-22-1 10-6 15-13 15M18 27C17 17 12 11 5 10c0 9 5 15 13 15M17 20l-6-5m9 8 6-6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
 class WorldBoundary extends Component<{ onFailure: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  componentDidCatch() {
-    this.props.onFailure()
-  }
-
-  render() {
-    return this.state.failed ? null : this.props.children
-  }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch() { this.props.onFailure() }
+  render() { return this.state.failed ? null : this.props.children }
 }
 
-function EssayDialog({ dialog, onClose }: {
-  dialog: React.RefObject<HTMLDialogElement | null>
-  onClose: () => void
-}) {
+function EssayDialog({ dialog, onClose }: { dialog: RefObject<HTMLDialogElement | null>; onClose: () => void }) {
   return (
     <dialog className="essay-dialog" ref={dialog} onClose={onClose} aria-labelledby="essay-title">
       <div className="essay-dialog__bar">
         <span>The source text</span>
-        <form method="dialog"><button autoFocus className="quiet-button">Close <span aria-hidden="true">×</span></button></form>
+        <form method="dialog"><button className="utility-link">Close <span aria-hidden="true">×</span></button></form>
       </div>
       <article tabIndex={0} className="essay-text">
         {essayBlocks.map((block, index) => {
@@ -66,85 +53,138 @@ function EssayDialog({ dialog, onClose }: {
   )
 }
 
+function Experiment({ label, value, setValue, result, low, high }: {
+  label: string
+  value: number
+  setValue: (next: number) => void
+  result: string
+  low: string
+  high: string
+}) {
+  return (
+    <div className="experiment">
+      <label>
+        <span className="experiment__heading">{label}</span>
+        <input type="range" min="0" max="100" value={Math.round(value * 100)}
+          style={{ '--level': `${value * 100}%` } as CSSProperties}
+          aria-valuetext={`${Math.round(value * 100)}%, ${result}`}
+          onChange={(event) => setValue(event.currentTarget.valueAsNumber / 100)} />
+      </label>
+      <div className="experiment__limits" aria-hidden="true"><span>{low}</span><span>{high}</span></div>
+      <p className="experiment__result">{result}</p>
+    </div>
+  )
+}
+
 export function Experience() {
-  const [scene, setScene] = useState<SceneId>(() => readScene() ?? 'home')
-  const [visited, setVisited] = useState<ReadonlySet<ChapterId>>(() => new Set())
   const [motionOverride, setMotionOverride] = useState<boolean | null>(null)
   const [systemMotion, setSystemMotion] = useState(() => !window.matchMedia(reducedMotion).matches)
-  const [visible, setVisible] = useState(() => !document.hidden)
-  const [reading, setReading] = useState(false)
-  const [decodedStill, setDecodedStill] = useState<string | null>(null)
+  const [index, setIndex] = useState(0)
+  const [inJourney, setInJourney] = useState(false)
+  const [loadWorld, setLoadWorld] = useState(false)
   const [worldReady, setWorldReady] = useState(false)
   const [worldFailed, setWorldFailed] = useState(false)
-  const focusOnEntry = useRef(false)
-  const frame = useRef<HTMLElement>(null)
-  const title = useRef<HTMLHeadingElement>(null)
-  const essayDialog = useRef<HTMLDialogElement>(null)
+  const [reading, setReading] = useState(false)
+  const [water, setWater] = useState(0.28)
+  const [aperture, setAperture] = useState(0.15)
   const motion = motionOverride ?? systemMotion
-  const index = chapters.findIndex((chapter) => chapter.id === scene)
-  const chapter = chapters[index]
-  const complete = chapter ? visited.has(chapter.id) : false
-  const next = chapters[index + 1]
-  const liveWorld = Boolean(chapter && worldReady && !worldFailed)
-  const still = chapter?.still ?? cover
-  const outcomeStill = chapter && chapter.after !== still ? chapter.after : null
+  const hero = useRef<HTMLElement>(null)
+  const journey = useRef<HTMLDivElement>(null)
+  const scrollProgress = useRef(0)
+  const refreshWorld = useRef<(() => void) | null>(null)
+  const essayDialog = useRef<HTMLDialogElement>(null)
+  const passage = passages[index]
+  const rootResult = water < .25 ? 'Only the first roots can reach moisture.' : water < .65 ? 'Small roots begin to branch.' : 'New tips reach deeper into the soil.'
+  const shelterResult = aperture < .25 ? 'The plant is enclosed.' : aperture < .65 ? 'Light reaches through the opening.' : 'The leaves have room to spread.'
 
   useEffect(() => {
     const media = window.matchMedia(reducedMotion)
-    const syncMotion = () => setSystemMotion(!media.matches)
-    const syncVisibility = () => setVisible(!document.hidden)
-    const syncScene = () => {
-      const destination = readScene()
-      if (destination) {
-        if (destination === 'home') setWorldReady(false)
-        setScene(destination)
-      }
-    }
-    media.addEventListener('change', syncMotion)
-    document.addEventListener('visibilitychange', syncVisibility)
-    window.addEventListener('hashchange', syncScene)
-    return () => {
-      media.removeEventListener('change', syncMotion)
-      document.removeEventListener('visibilitychange', syncVisibility)
-      window.removeEventListener('hashchange', syncScene)
-    }
+    const sync = () => setSystemMotion(!media.matches)
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
   }, [])
 
   useLayoutEffect(() => {
-    if (focusOnEntry.current) {
-      title.current?.focus({ preventScroll: true })
-      window.scrollTo(0, 0)
-      focusOnEntry.current = false
+    const fragment = window.location.hash.slice(1)
+    if (passages.some(({ id }) => id === fragment)) {
+      document.getElementById(fragment)?.scrollIntoView()
     }
-    if (!motion) return
+    if (!motion || window.scrollY > 120 || fragment) return
     const context = gsap.context(() => {
-      gsap.fromTo('[data-enter]', { opacity: 0, y: 10 }, {
-        opacity: 1, y: 0, duration: 0.52, stagger: 0.065, ease: 'power2.out', clearProps: 'opacity,transform',
-      })
-      if (scene !== 'home' && liveWorld) {
-        gsap.fromTo('.view-shutter', { opacity: 0.88 }, { opacity: 0, duration: 0.68, ease: 'power2.out' })
-      }
-    }, frame)
+      gsap.from('[data-intro]', { opacity: 0, y: 14, duration: .65, delay: .12, stagger: .08, ease: 'power2.out' })
+    }, hero)
     return () => context.revert()
-    // Scene entries have their own timing. Toggling motion must not replay them.
+    // The title enters once. Motion changes are handled by the scroll scene separately.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene])
+  }, [])
 
-  function goTo(event: React.MouseEvent<HTMLAnchorElement>, destination: SceneId) {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
-    event.preventDefault()
-    if (destination === 'home') {
-      setVisited(new Set())
-      setWorldReady(false)
+  useEffect(() => {
+    const host = journey.current!
+    const sections = [...host.querySelectorAll<HTMLElement>('.passage')]
+    const listener = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setLoadWorld(true)
+        listener.disconnect()
+      }
+    }, { rootMargin: '560px 0px' })
+    listener.observe(host)
+
+    let frame = 0
+    let offsets: { top: number; height: number }[] = []
+    let hostTop = 0
+    let hostHeight = 0
+    let viewHeight = 0
+
+    function update() {
+      frame = 0
+      const y = window.scrollY
+      let active = 0
+      for (let i = 1; i < offsets.length; i++) {
+        if (y + viewHeight * .24 >= offsets[i].top) active = i
+      }
+      const { top, height } = offsets[active]
+      const local = Math.max(0, Math.min(1, (y - top + viewHeight * .24) / height))
+      const animationEnd = active === sections.length - 1 ? Math.max(.35, 1 - .76 * viewHeight / height) : 1
+      scrollProgress.current = Math.min(1, local / animationEnd)
+      const fadeAtStart = active > 0 ? 1 - Math.min(1, local / .075) : 0
+      const fadeAtEnd = active < sections.length - 1 ? Math.max(0, (local - .94) / .06) : 0
+      host.style.setProperty('--cut', String(.84 * Math.max(fadeAtStart, fadeAtEnd)))
+      host.style.setProperty('--journey-progress', String(Math.max(0, Math.min(1, (y - hostTop) / Math.max(1, hostHeight - viewHeight)))))
+      setIndex(active)
+      setInJourney(y + viewHeight > hostTop && y < hostTop + hostHeight)
+      refreshWorld.current?.()
     }
-    if (scene !== destination) {
-      window.history.pushState(null, '', destination === 'home' ? window.location.pathname + window.location.search : '#' + destination)
-      focusOnEntry.current = true
-      setScene(destination)
-    } else {
-      title.current?.focus({ preventScroll: true })
+
+    function measure() {
+      const y = window.scrollY
+      hostTop = host.getBoundingClientRect().top + y
+      hostHeight = host.offsetHeight
+      viewHeight = window.innerHeight
+      offsets = sections.map((section) => ({ top: section.getBoundingClientRect().top + y, height: section.offsetHeight }))
+      schedule()
     }
-  }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+
+    measure()
+    const size = new ResizeObserver(measure)
+    size.observe(host)
+    if (hero.current) size.observe(hero.current)
+    sections.forEach((section) => size.observe(section))
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', measure, { passive: true })
+    window.addEventListener('pageshow', measure)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('pageshow', measure)
+      size.disconnect()
+      listener.disconnect()
+    }
+  }, [])
 
   function openEssay() {
     const dialog = essayDialog.current
@@ -156,124 +196,87 @@ export function Experience() {
     }
   }
 
-  function interact(chapterId: ChapterId) {
-    setVisited((current) => new Set([...current, chapterId]))
-    title.current?.focus({ preventScroll: true })
-  }
-
   return (
-    <div className="field-guide" data-motion={motion ? 'on' : 'off'}>
-      <a className="skip-link" href="#story">Skip to the story</a>
-      <header className="field-header">
-        <a className="imprint" href="#home" title="Return to the introduction" onClick={(event) => goTo(event, 'home')}>
-          <svg viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true">
-            <path d="M20 34c0-11 4-18 15-24-2 12-7 17-15 17M20 28C19 16 14 11 5 10c0 10 6 16 15 16M20 21l-8-6m9 8 8-7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" strokeLinejoin="round" />
-            <path d="M2 37h36" stroke="currentColor" />
-          </svg>
-          <span>WALL·E <small>An interactive essay</small></span>
-        </a>
-        <div className="field-tools">
-          <button className="quiet-button motion-button" aria-pressed={motion} onClick={() => setMotionOverride(!motion)}>
-            <span className="motion-indicator" aria-hidden="true" />
-            Motion <span className="motion-value">{motion ? 'on' : 'off'}</span>
+    <div id="top" className="experience" data-motion={motion ? 'on' : 'off'}>
+      <a className="skip-link" href="#main">Skip to the story</a>
+      <header className="site-header">
+        <a className="site-identity" href="#top"><Sprout /><span>WALL·E</span></a>
+        <nav className="site-utilities" aria-label="Site controls">
+          <button className="utility-link motion-toggle" aria-pressed={motion} onClick={() => setMotionOverride(!motion)}>
+            <i aria-hidden="true" /> Motion {motion ? 'on' : 'off'}
           </button>
-          <button className="quiet-button essay-button" onClick={openEssay}>Read essay</button>
-          <a className="quiet-button deck-link" href="./slide/">Slide deck <Arrow diagonal /></a>
-        </div>
+          <button className="utility-link" onClick={openEssay}>Read essay</button>
+          <a className="utility-link" href="./slide/">Slide deck <Arrow direction="diagonal" /></a>
+        </nav>
       </header>
 
-      <main
-        id="story"
-        ref={frame}
-        className={`viewfinder ${chapter ? 'viewfinder--chapter' : 'viewfinder--cover'}`}
-        data-scene={scene}
-        tabIndex={-1}
-        aria-labelledby="scene-title"
-      >
-        <div className="view-media" aria-hidden="true">
-          <img className="view-still" key={still} src={still} alt="" fetchPriority="high" draggable={false} />
-          {outcomeStill && (
-            <img
-              className="view-still view-still--outcome"
-              data-visible={complete && decodedStill === outcomeStill}
-              key={outcomeStill}
-              src={outcomeStill}
-              fetchPriority="low"
-              alt=""
-              draggable={false}
-              onLoad={() => setDecodedStill(outcomeStill)}
-            />
-          )}
-          {chapter && !worldFailed && (
-            <WorldBoundary onFailure={() => setWorldFailed(true)}>
-              <Suspense fallback={null}>
-                <div className={`world-layer${liveWorld ? ' world-layer--ready' : ''}`}>
-                  <World chapter={chapter.id} complete={complete} motion={motion} visible={visible && !reading} onReady={setWorldReady} />
+      <main id="main" tabIndex={-1}>
+        <section className="hero" ref={hero} aria-labelledby="essay-name">
+          <img src={cover} alt="" className="hero__photo" fetchPriority="high" draggable={false} />
+          <div className="hero__shade" aria-hidden="true" />
+          <div className="hero__content">
+            <p className="label hero__label" data-intro><span /> An interactive essay on WALL·E</p>
+            <h1 id="essay-name" data-intro>More than<br /><em>survival.</em></h1>
+            <p className="hero__summary" data-intro>In a world built to keep people alive, a plant shows them what it means to grow.</p>
+          </div>
+          <a className="scroll-link" href="#surface" data-intro>
+            <span className="scroll-link__icon"><Arrow direction="down" /></span>
+            <span>Scroll to explore</span>
+          </a>
+        </section>
+
+        <div className="journey" ref={journey} data-passage={passage.id}>
+          <div className="journey__visual" aria-hidden="true">
+            <div className="journey__stills">
+              {passages.map(({ id, still }) => (
+                <img src={still} alt="" key={id} loading="lazy" data-active={id === passage.id} draggable={false} />
+              ))}
+            </div>
+            {loadWorld && !worldFailed && (
+              <WorldBoundary onFailure={() => setWorldFailed(true)}>
+                <Suspense fallback={null}>
+                  <div className="journey__world" data-ready={worldReady}>
+                    <World passage={passage.id} scrollProgress={scrollProgress} redraw={refreshWorld} motion={motion}
+                      active={inJourney && !reading} water={water} aperture={aperture} onReady={setWorldReady} />
+                  </div>
+                </Suspense>
+              </WorldBoundary>
+            )}
+            <div className="journey__shade" />
+            <div className="journey__veil" />
+            <div className="journey__gauge">
+              <span className="journey__track"><i /></span>
+            </div>
+          </div>
+
+          <div className="journey__body">
+            {passages.map(({ id, label, title, text }) => (
+              <section className={`passage passage--${id}`} id={id} key={id} aria-labelledby={`title-${id}`}>
+                <div className="passage__copy">
+                  <p className="label passage__label">{label}</p>
+                  <h2 id={`title-${id}`}>{title}</h2>
+                  <p className="passage__text">{text}</p>
+                  {id === 'roots' && <Experiment label="Water in the soil" value={water} setValue={setWater} result={rootResult} low="Dry" high="Moist" />}
+                  {id === 'shelter' && <Experiment label="Shelter opening" value={aperture} setValue={setAperture} result={shelterResult} low="Closed" high="Open" />}
                 </div>
-              </Suspense>
-            </WorldBoundary>
-          )}
-          <div className="view-shutter" />
-        </div>
-        <div className="view-shade" aria-hidden="true" />
-        <div className="view-marks" aria-hidden="true"><i /><i /><i /><i /></div>
-        <div className="view-caption">
-          <span className="view-signal" aria-hidden="true" />
-          {chapter?.location ?? 'Earth · Before the return'}
+              </section>
+            ))}
+          </div>
         </div>
 
-        {chapter ? (
-          <>
-            {liveWorld && <span className="scene-look" aria-hidden="true">Drag to look <span>↔</span></span>}
-            <div className="scene-copy" key={chapter.id}>
-              <p className="scene-index" data-enter>{String(index + 1).padStart(2, '0')} <span>/</span> {chapter.name}</p>
-              <h1 id="scene-title" ref={title} tabIndex={-1} data-enter>{chapter.title}</h1>
-              <p className="scene-description" data-enter>{chapter.intro}</p>
-              <p className="scene-result" role="status">{complete ? chapter.result : null}</p>
-              <div className="scene-actions" data-enter>
-                {!complete ? (
-                  <button className="action-button" onClick={() => interact(chapter.id)}>{chapter.action}<Arrow /></button>
-                ) : next ? (
-                  <a className="action-button" href={`#${next.id}`} onClick={(event) => goTo(event, next.id)}>Continue to {next.name.toLowerCase()}<Arrow /></a>
-                ) : (
-                  <button className="action-button" onClick={openEssay}>Read the essay<Arrow /></button>
-                )}
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="specimen-mark"><Aperture /><span>Seedling</span></div>
-            <div className="cover-copy">
-              <p className="cover-credit" data-enter>On Andrew Stanton’s WALL·E</p>
-              <h1 id="scene-title" ref={title} tabIndex={-1} data-enter>More Than<br />Survival</h1>
-              <p className="cover-description" data-enter>A seedling survives on an abandoned Earth. What it needs to grow is what humanity has forgotten.</p>
-              <div data-enter><a className="action-button" href="#ruins" onClick={(event) => goTo(event, 'ruins')}>Enter the ruins<Arrow /></a></div>
-            </div>
-          </>
-        )}
+        <section className="coda" aria-labelledby="coda-title">
+          <div className="coda__content">
+            <p className="label"><Sprout /> After the return</p>
+            <h2 id="coda-title">What are we willing <em>to nurture?</em></h2>
+            <button className="essay-link" onClick={openEssay}>Read the full essay <Arrow /></button>
+          </div>
+        </section>
       </main>
 
-      <nav className="chapter-rail" aria-label="Chapters">
-        {chapters.map((entry, position) => (
-          <a
-            className="chapter-link"
-            aria-current={scene === entry.id ? 'step' : undefined}
-            href={`#${entry.id}`}
-            key={entry.id}
-            onClick={(event) => goTo(event, entry.id)}
-          >
-            <span className="chapter-number">{String(position + 1).padStart(2, '0')}</span>
-            <span>{entry.name}</span>
-            <span
-              className="chapter-progress"
-              role="img"
-              aria-hidden={!visited.has(entry.id)}
-              aria-label={visited.has(entry.id) ? 'complete' : undefined}
-            />
-          </a>
-        ))}
-      </nav>
+      <footer className="site-footer">
+        <span>More Than Survival <span className="footer-dot">·</span> On Andrew Stanton’s WALL·E</span>
+        <a className="utility-link" href="#top">Back to top <Arrow direction="up" /></a>
+      </footer>
       <EssayDialog dialog={essayDialog} onClose={() => setReading(false)} />
     </div>
   )

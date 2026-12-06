@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-- **`/`** opens the interactive essay. Use the chapter links to move between scenes, activate the button to change each environment, or drag inside a scene to look around. The Motion control follows your system preference by default. Read Essay opens the original text.
+- **`/`** opens the interactive essay. Scroll through the full-screen environments to move the camera and watch the seedling develop. Use the water and shelter sliders to explore how each condition changes the plant. Motion follows your system preference by default. Read Essay opens the original text.
 - **`/slide/`** opens the eight-slide visual essay. Use the arrow keys or swipe horizontally. Home and End jump to the first and last slide. The 1920 × 1080 stage scales to fit its viewport and follows your device’s reduced-motion setting.
 
 ## Publish on GitHub Pages

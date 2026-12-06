@@ -2,44 +2,44 @@
 
 ## Creative direction
 
-A field guide framed like a strip of cinema. The paper header and chapter index hold steady as the view inside changes. The opening still gives the discarded boot the scale of a monument, with the seedling picked out in pale green. The live worlds use tactile, low-poly geometry and weathered surfaces. The boot connects both Earth scenes, down to the crooked sole and loose lace.
+The interactive essay follows a plant from the surface of a ruined Earth, down into its roots, through a mechanical shelter, and back into a living field. A close photograph of a seedling in cracked ground fills the opening screen. Instrument Serif gives the title the scale and pace of a film credit. The green italic line draws its color from the leaves.
 
-The Taste skill's cinema frame informed the composition. Consistent edges, a single view at a time, and original art keep the focus on the essay. The chapter rail is always available, and the scene changes when the reader takes an action.
+The story is one vertical document. An edge-to-edge canvas stays in view during the journey while the prose and controls move with the page. Readers can wheel, swipe, use the scrollbar, follow a direct link, or reverse the camera by scrolling back up. The section layout switches sides on wider displays to keep text away from the subject. On phones, the camera frames the action above the copy.
 
 ## Sequence
 
-| Chapter | Reader action | Change in the world |
+| Passage | What scrolling or input changes | Essay connection |
 | --- | --- | --- |
-| The Ruins | Clear the debris | The fragments tumble aside. The camera comes down to the boot and the seedling that was already alive. |
-| The Encounter | Bring them together | Warm, battered metal meets the pale ceramic of EVE’s gripper. The seedling sits below the space they close. |
-| The Directive | Override A113 | Eight steel blades retract. The camera moves into the detector, revealing the plant the mechanism was keeping out of reach. |
-| The Return | Water the roots | Water falls around the seedling. The camera pulls back as a tree grows into the light, with the original boot at the base. |
+| The surface | The camera moves through the scrap field and drops toward the boot. | The seedling was growing when WALL·E found it. |
+| Below ground | The camera descends through a soil cross-section. The water slider changes visible root branching, moisture, and droplets. | The discarded boot makes room for a process that was already underway. |
+| The Axiom | The camera moves around a glass enclosure. The shelter slider shifts its two halves, changes the light, and gives the plant room to spread. | Shelter can preserve life or create the conditions for growth. |
+| Earth, again | The camera pulls back as the seedling becomes a tree. The boot stays in view at the tree’s base. | Returning to Earth gives humanity the chance to rebuild. |
+
+The final question leads to the complete text of [ESSAY.md](ESSAY.md). The original presentation remains a separate page at `/slide/`.
 
 ## Visual system
 
 | Element | Style |
 | --- | --- |
-| Surround | Warm paper `#e7e2d3`, ink `#272820`, and hairline rules `#bdb6a3` |
-| Frame | Near-black `#10110c` and warm ivory `#f6edda` |
-| Chapter accents | Seedling `#dafa9c`, maintenance bay `#a6e5dc`, directive light `#f2b7a6`, field light `#e4edaa` |
-| Titles | Barlow Condensed Bold, uppercase, set on a tight baseline |
-| Interface | JetBrains Mono for locations, controls, and chapter numbers |
-| Essay copy | System sans-serif, sentence case, with generous line spacing |
-| Geometry | Square controls, a narrow frame radius, registration marks, and a four-column chapter rail. On phones the rail becomes two columns and chapter text sits lower in the frame. |
+| Ground and ink | Earth black `#151913`, ivory `#f3f0df`, and warm copy `#deded0` |
+| Accent | Lichen `#d4ed9e` for the title, section markers, focus rings, and slider controls |
+| Closing page | Pale field green `#dce3ba` with deep olive type |
+| Display type | Instrument Serif Regular and Italic in sentence case |
+| Utility type | JetBrains Mono for location, scroll progress, and controls |
+| Text | System sans-serif with short line lengths |
 
-The amber ruin and the green dawn share a horizon and low camera angle. The Axiom uses a different spatial language, with repeated ribs, closed shapes, and small, regular lights. Lighting and fog keep the important object legible at a distance. The illustrated cover and fallback images reuse the visual essay’s original WebP assets.
+The palette follows the environments. Amber dust gives way to rust-colored strata, a cold glass shelter, and dawn. The cover and static alternatives use the project’s original WebP illustrations. The live environments use low-poly geometry and surface shaders.
 
 ## Motion and access
 
-- GSAP controls the camera, entry transition, and action timing. Camera moves begin at the current viewpoint when the reader interrupts them. Dragging lets the reader look around a scene.
-- Chapter links support direct URLs and browser history. Every story action is a native button with a text result. On chapter entry, keyboard focus moves to the heading. The source essay opens in a native dialog with its original wording.
-- The Motion control follows the operating system preference at first. When motion is off, camera cuts and action outcomes appear immediately. The canvas renders on demand in that mode and in a background tab.
-- The cover is a still image. One shared WebGL canvas loads when the reader enters a chapter. Still images remain behind the canvas and carry the sequence when WebGL is unavailable.
-- Repeated objects such as scrap, grass, and leaves are instanced. Custom shaders supply sky, patina, and particles. Bloom and the higher pixel ratio are reserved for larger displays with a fine pointer.
+- The camera and tree consult the same scroll position. GSAP supplies camera easing and the opening text entrance.
+- The soil and shelter controls are native range inputs with keyboard support, value descriptions, and plain-language outcomes.
+- The Motion control follows the system’s reduced-motion preference on entry. With motion off, the camera uses a stable composition in each passage and the controls still update the scene.
+- One WebGL canvas loads as the story approaches. Illustrated backgrounds and the complete HTML story are available if WebGL fails. The canvas renders on demand with motion off or outside the story, and bloom loads separately on wider displays with fine pointers.
+- The original essay opens in a native dialog. Four real heading sections provide linking, scrolling, and accessible navigation.
 
 ## Project files
 
-- `src/experience/chapters.ts` holds chapter copy, reactions, and stills.
-- `src/experience/experience.css` holds type, color, and layout.
-- `src/experience/world/World.tsx` holds the camera shots and render settings. The adjacent files contain the scenes, geometry, and shaders.
-- `ESSAY.md` is the source for the essay dialog. `slide/index.html` is the independent slide deck entry.
+- `src/experience/chapters.ts` holds the passage copy and stills.
+- `src/experience/experience.css` holds layout, color, and type.
+- `src/experience/world/World.tsx` defines the four scroll-driven camera paths. The adjacent scene files contain geometry, lighting, and shaders.

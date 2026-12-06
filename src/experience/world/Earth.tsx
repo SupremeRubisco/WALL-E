@@ -2,8 +2,9 @@ import { useLayoutEffect, useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, Object3D, PlaneGeometry } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { useProgress } from './useProgress'
-import { Particles, Sky } from './Atmosphere'
+import { travel } from './travel'
+import type { Playback } from './travel'
+import { Dust, Sky } from './Atmosphere'
 import { Boot, Seedling } from './Specimen'
 import { cylinderBetween, groundHeight, randomFrom, weathered } from './geometry'
 import type { Point } from './geometry'
@@ -120,36 +121,6 @@ export function EarthLight({ green }: { green: boolean }) {
   )
 }
 
-const fragments: Array<{ position: Point; scale: Point; lift: number; travel: Point }> = [
-  { position: [-.52, .22, .71], scale: [.68, .28, .49], lift: .24, travel: [-1.55, -.10, .70] },
-  { position: [.53, .23, .53], scale: [.44, .24, .60], lift: .37, travel: [1.36, -.08, .53] },
-  { position: [.36, .53, .49], scale: [.63, .23, .38], lift: .43, travel: [1.80, -.11, .29] },
-  { position: [-.25, .5, .72], scale: [.68, .18, .50], lift: .39, travel: [-1.21, -.10, 1.27] },
-]
-
-function LooseScrap({ complete, motion }: { complete: boolean; motion: boolean }) {
-  const scraps = useRef<Group>(null)
-  const material = useMemo(() => weathered('#5b4c39', 35, 1.68), [])
-  useEffect(() => () => material.dispose(), [material])
-  useProgress(complete, motion, .92, (progress) => {
-    scraps.current?.children.forEach((object, index) => {
-      const { position, lift, travel } = fragments[index]
-      const t = Math.min(1, Math.max(0, progress * 1.22 - index * .073))
-      const floor = groundHeight(position[0] + travel[0], position[2] + travel[2]) + .12
-      object.position.set(position[0] + travel[0] * t, position[1] * (1 - t) + floor * t + 4 * lift * t * (1 - t), position[2] + travel[2] * t)
-      object.rotation.set(.2 + t * (index % 2 ? 2.8 : -2.1), index * .69 + t * 1.4, t * 1.5)
-    })
-  })
-
-  return (
-    <group ref={scraps}>
-      {fragments.map((fragment, index) => (
-        <mesh key={index} scale={fragment.scale} material={material}><dodecahedronGeometry /></mesh>
-      ))}
-    </group>
-  )
-}
-
 function ContactShadow({ wide = false }: { wide?: boolean }) {
   return (
     <mesh position={[0, -.019, .03]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -173,17 +144,16 @@ function ContactShadow({ wide = false }: { wide?: boolean }) {
   )
 }
 
-export function Ruins({ complete, motion }: { complete: boolean; motion: boolean }) {
+export function Ruins({ motion }: { motion: boolean }) {
   return (
     <>
       <EarthLight green={false} />
       <Terrain green={false} />
       <Rubble />
-      <Particles motion={motion} />
+      <Dust motion={motion} />
       <ContactShadow />
       <Boot />
       <Seedling motion={motion} />
-      <LooseScrap complete={complete} motion={motion} />
     </>
   )
 }
@@ -292,32 +262,31 @@ function Tree() {
   )
 }
 
-export function Fields({ complete, motion }: { complete: boolean; motion: boolean }) {
+export function Fields({ playback }: { playback: Playback }) {
   const growth = useRef<Group>(null)
   const seed = useRef<Group>(null)
-  useProgress(complete, motion, 2.65, (size) => {
+
+  useFrame((state) => {
     const tree = growth.current
     const plant = seed.current
     if (!tree || !plant) return
+    const size = Math.min(1, Math.max(0, (travel(playback, 1) - .04) * 1.38))
     tree.scale.set(size, size * 1.14, size)
-    tree.visible = size > .01
-    plant.scale.setScalar(Math.max(0, 1 - size * 2.65))
-    plant.visible = size < .37
-  }, .22)
-
-  useFrame((state) => {
-    if (growth.current) growth.current.rotation.z = motion ? Math.sin(state.clock.elapsedTime * .75) * .007 : 0
+    tree.visible = size > .015
+    plant.scale.setScalar(Math.max(.0001, 1 - size * 2.34))
+    plant.visible = size < .43
+    tree.rotation.z = playback.motion ? Math.sin(state.clock.elapsedTime * .75) * .007 : 0
   })
+
   return (
     <>
       <EarthLight green />
       <Terrain green />
       <Grass />
-      <ContactShadow wide={complete} />
+      <ContactShadow wide />
       <Boot />
-      <group ref={seed}><Seedling motion={motion} /></group>
-      <group ref={growth} position={[.14, .015, -.5]}><Tree /></group>
-      {complete && motion && <Particles motion water />}
+      <group ref={seed}><Seedling motion={playback.motion} /></group>
+      <group ref={growth} position={[.14, .015, -.5]} visible={false}><Tree /></group>
     </>
   )
 }

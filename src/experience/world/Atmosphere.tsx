@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, ShaderMaterial } from 'three'
 import { randomFrom } from './geometry'
@@ -57,13 +57,12 @@ export function Sky({ green }: { green: boolean }) {
 const dustVertex = `
   attribute float seed;
   uniform float time;
-  uniform float falling;
   varying float vSeed;
   void main() {
     vec3 drift = position;
     drift.x += sin(time * .38 + seed * 29.) * .7;
     drift.z += sin(time * .21 + seed * 13.) * .9;
-    drift.y = mix(drift.y + sin(time * .66 + seed * 24.) * .32, mod(drift.y - time * 3.2, 6.), falling);
+    drift.y += sin(time * .66 + seed * 24.) * .32;
     vec4 point = modelViewMatrix * vec4(drift, 1.);
     vSeed = seed;
     gl_PointSize = clamp((8. + seed * 11.) / max(-point.z, 1.), 1., 5.);
@@ -73,23 +72,22 @@ const dustVertex = `
 
 const dustFragment = `
   uniform vec3 color;
-  uniform float intensity;
   varying float vSeed;
   void main() {
     float radius = length((gl_PointCoord - .5) * 2.);
     float opacity = pow(max(1. - radius, 0.), 1.8) * (.22 + vSeed * .64);
-    gl_FragColor = vec4(color, opacity * intensity);
+    gl_FragColor = vec4(color, opacity);
   }
 `
 
-export function Particles({ motion, water = false }: { motion: boolean; water?: boolean }) {
+export function Dust({ motion }: { motion: boolean }) {
   const shader = useRef<ShaderMaterial>(null)
   const geometry = useMemo(() => {
-    const random = randomFrom(water ? 172 : 12)
+    const random = randomFrom(12)
     const positions = []
     const seeds = []
-    for (let i = 0; i < (water ? 88 : 215); i++) {
-      const spread = water ? 3 : 38
+    for (let i = 0; i < 215; i++) {
+      const spread = 38
       positions.push((random() - 0.5) * spread, random() * 6, (random() - 0.7) * spread)
       seeds.push(random())
     }
@@ -97,19 +95,17 @@ export function Particles({ motion, water = false }: { motion: boolean; water?: 
     buffer.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3))
     buffer.setAttribute('seed', new BufferAttribute(new Float32Array(seeds), 1))
     return buffer
-  }, [water])
+  }, [])
+  useEffect(() => () => geometry.dispose(), [geometry])
   const uniforms = useMemo(() => ({
     time: { value: 0 },
-    falling: { value: water ? 1 : 0 },
-    intensity: { value: 1 },
-    color: { value: new Color(water ? '#b5d6d1' : '#ffbd83') },
-  }), [water])
+    color: { value: new Color('#ffbd83') },
+  }), [])
 
   useFrame((_, delta) => {
     if (!shader.current || !motion) return
     const values = shader.current.uniforms
     values.time.value += Math.min(delta, 0.05)
-    if (water) values.intensity.value = Math.max(0, 1 - values.time.value / 2.3)
   })
 
   return (
